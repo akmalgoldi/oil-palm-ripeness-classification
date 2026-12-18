@@ -4,6 +4,8 @@ Pipeline Computer Vision *end-to-end* dan aplikasi web untuk klasifikasi 5 tingk
 
 Dirancang sebagai alat bantu *quality grading* di *loading ramp* Pabrik Kelapa Sawit (PKS) untuk mengurangi subjektivitas sortasi manual — TBS mentah menurunkan rendemen minyak (*Oil Extraction Rate* / OER), sedangkan TBS lewat matang atau busuk memicu kenaikan Asam Lemak Bebas (*Free Fatty Acid* / FFA).
 
+**Aplikasi Live:** [https://sawitgrade-qc.streamlit.app/](https://sawitgrade-qc.streamlit.app/) · **Model ONNX INT8:** [Hugging Face Hub](https://huggingface.co/AkmalGoldi/sawitgrade-vit-onnx)
+
 ![Antarmuka SawitGrade QC](reports/figures/app_ui_single_optimal.png)
 
 ## Ringkasan Sistem
