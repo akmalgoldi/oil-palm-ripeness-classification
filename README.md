@@ -30,7 +30,7 @@ Seluruh model dilatih pada manifest latih bersih (`train_cleaned.csv`, `3.286` c
 | CNN + Data Augmentation | `128×128` | 52,09% | 0,4756 | 96,3 MiB | — | Gap menyempit (12,63%), akurasi turun |
 | CNN + Dropout (`0,5`) | `128×128` | 64,07% | 0,6425 | 96,3 MiB | — | Terbaik di kelompok CNN *from scratch* |
 | CNN + Batch Normalization | `128×128` | 63,51% | 0,5860 | 96,3 MiB | — | Konvergensi 3× lebih cepat (Epoch 6) |
-| CNN + Learning-Rate Tuning (`1e-3`) | `128×128` | 61,42% | 0,5920 | 96,3 MiB | — | `1e-2` gagal konvergen; `1e-4` loss terendah |
+| CNN + Learning-Rate Tuning (`1e-3`) | `128×128` | 61,42% | 0,5920 | 96,3 MiB | — | `1e-3` = baseline; non-baseline terbaik `1e-4` (60,17%, loss 0,9334) |
 | MobileNetV2 Feature Extraction | `224×224` | 82,87% | 0,8438 | 9,3 MiB | — | Backbone ImageNet dibekukan |
 | MobileNetV2 Partial Fine-Tuning | `224×224` | 85,38% | 0,8629 | 20,8 MiB | 142,3 ms | Opsi cadangan perangkat edge |
 | ViT-Base Fine-Tuning (PyTorch FP32) | `224×224` | 92,34% | 0,9298 | 327,3 MiB | 249,6 ms | GPU: 14,8 ms (RTX 3050) |
@@ -69,7 +69,7 @@ Jika file model belum ada di `models/exp7_vit_onnx/`, `app/inference.py` otomati
 pytest -v tests/test_inference.py
 ```
 
-Suite pengujian (`16` kasus uji, ~2,3 detik) memverifikasi inferensi 5 kelas pada sampel uji, pemicu ambang review manual `< 80%`, deteksi blur/eksposur, *error handling* file rusak/non-RGB, batas latensi `< 1.000 ms`, ketahanan perturbasi, rekonsiliasi batch, serta isolasi runtime (memastikan `torch` dan `transformers` tidak dimuat di `app/`).
+Suite pengujian (`18` kasus uji, ~2,5 detik) memverifikasi inferensi 5 kelas pada sampel uji, pemicu ambang review manual `< 80%`, deteksi blur/eksposur, *error handling* file rusak/decompression bomb/non-RGB, pemulihan unduhan model parsial, batas latensi `< 1.000 ms`, ketahanan perturbasi, rekonsiliasi batch, serta isolasi runtime (memastikan `torch` dan `transformers` tidak dimuat di `app/`).
 
 ---
 
@@ -80,10 +80,10 @@ Suite pengujian (`16` kasus uji, ~2,3 detik) memverifikasi inferensi 5 kelas pad
 ├── app/
 │   ├── inference.py             # Mesin inferensi ONNX INT8, cek kualitas, auto-download HF
 │   ├── styles.py                # Gaya UI industrial light-theme & komponen HTML
-│   ├── main.py                  # Aplikasi Streamlit 3 tab (Tunggal, Batch Lot, Arsitektur)
+│   ├── main.py                  # Aplikasi Streamlit 3 tab (Sortasi Tunggal, Batch Lot, Info Sistem)
 │   └── sample_images/           # 11 sampel uji bersih (2 per kelas + 1 borderline <80%)
 ├── tests/
-│   └── test_inference.py        # 16 uji otomatis fungsional, performa, dan ketahanan
+│   └── test_inference.py        # 18 uji otomatis fungsional, performa, dan ketahanan
 ├── notebooks/                   # Notebook eksperimen reproducible (01_eda .. 09_final_evaluation)
 ├── scripts/
 │   ├── data.py, models.py, train.py, evaluate.py, utils.py, eda_utils.py, vit_utils.py

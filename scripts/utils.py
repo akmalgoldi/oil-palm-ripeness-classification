@@ -118,7 +118,7 @@ def generate_error_analysis_plot(
     tensors = []
     for rel in df["rel_path"]:
         with Image.open(raw_dir / rel) as im:
-            arr = np.asarray(im.convert("RGB").resize(img_size), dtype=np.float32)
+            arr = np.asarray(im.convert("RGB").resize(img_size, Image.Resampling.BILINEAR), dtype=np.float32)
         if rescale:
             arr = arr / 255.0
         tensors.append(arr)
@@ -132,22 +132,32 @@ def generate_error_analysis_plot(
     correct_cases = []
     for lbl in [0, 1, 2, 4]:
         sub = correct_pool[correct_pool["label"] == lbl]
-        correct_cases.append(sub.iloc[0] if not sub.empty else correct_pool.iloc[len(correct_cases)])
+        if not sub.empty:
+            correct_cases.append(sub.iloc[0])
+        elif len(correct_pool) > len(correct_cases):
+            correct_cases.append(correct_pool.iloc[len(correct_cases)])
 
     error_pool = df[~df["correct"]]
     error_cases = []
     for lbl in [2, 3, 1, 4]:
         sub = error_pool[error_pool["label"] == lbl]
-        error_cases.append(sub.iloc[0] if not sub.empty else error_pool.iloc[len(error_cases)])
+        if not sub.empty:
+            error_cases.append(sub.iloc[0])
+        elif len(error_pool) > len(error_cases):
+            error_cases.append(error_pool.iloc[len(error_cases)])
 
     fig, axes = plt.subplots(2, 4, figsize=(11.5, 7.2), dpi=180, gridspec_kw={"hspace": 0.28, "wspace": 0.12})
     for row_idx, (cases, border_col, txt_col) in enumerate(
         [(correct_cases, "#2e7d32", "#1b5e20"), (error_cases, "#c62828", "#b71c1c")]
     ):
-        for col_idx, row in enumerate(cases):
+        for col_idx in range(4):
+            ax = axes[row_idx, col_idx]
+            if col_idx >= len(cases):
+                ax.axis("off")
+                continue
+            row = cases[col_idx]
             with Image.open(raw_dir / row["rel_path"]) as im:
                 rgb = im.convert("RGB")
-            ax = axes[row_idx, col_idx]
             ax.imshow(rgb)
             ax.set_xticks([])
             ax.set_yticks([])

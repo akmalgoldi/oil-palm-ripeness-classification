@@ -31,10 +31,10 @@ Arsitektur memisahkan mesin inferensi dari lapisan antarmuka agar kode mudah diu
 | Modul | Peran Utama | Dependensi Inti |
 | :--- | :--- | :--- |
 | `app/inference.py` | Validasi & decode RGB, inspeksi kualitas citra (`QualityReport`), preprocessing `224x224`, inferensi `ONNX Runtime`, guard ambang `80%`, dan agregasi lot (`summarize_batch`). | `onnxruntime`, `numpy`, `Pillow`, `scipy` (nol `torch`/`transformers`) |
-| `app/styles.py` | Desain antarmuka industrial *light-theme*, komponen kartu datar ber-garis 1 px, Spektrum Kematangan Ordinal 5 tahap, dan pembersih indentasi HTML (`_clean_html`). | Standard library (`html.escape`) |
-| `app/main.py` | Antarmuka web lokal Streamlit 3 tab (`Sortasi Tunggal`, `Sortasi Batch (Lot)`, `Arsitektur & Alur Demo`) dan kontrol ambang sortasi di sidebar. | `streamlit`, `pandas`, `Pillow` |
+| `app/styles.py` | Desain antarmuka industrial *light-theme*, komponen kartu datar ber-garis 1 px, bar probabilitas ordinal 5 kelas (`0 Mentah` → `4 Busuk`), dan pembersih indentasi HTML (`_clean_html`). | Standard library (`html.escape`) |
+| `app/main.py` | Antarmuka web Streamlit 3 tab (`Sortasi Tunggal`, `Sortasi Batch (Lot)`, `Info Sistem`) dengan sidebar pengaturan ambang terlipat secara default. | `streamlit`, `pandas`, `Pillow` |
 | `app/sample_images/` | 11 salinan citra bersih dari `test_clean.csv` (2 per kelas + 1 kasus *borderline* `< 80%`) untuk demo terisolasi tanpa menyentuh `data/raw/`. | Data uji *unseen* (`samples.json`) |
-| `tests/test_inference.py` | Suite uji otomatis `pytest` (16 kasus uji) mencakup fungsional, guard kualitas/confidence, *error handling*, performa, *robustness*, dan regresi HTML. | `pytest`, `Pillow`, `numpy` |
+| `tests/test_inference.py` | Suite uji otomatis `pytest` (18 kasus uji) mencakup fungsional, guard kualitas/confidence, *error handling*, pemulihan cache parsial, performa, *robustness*, dan regresi HTML. | `pytest`, `Pillow`, `numpy` |
 
 Alur pemrosesan tiap citra berjalan dalam 5 tahap berurutan:
 1. **Validasi & Decode RGB:** Mengecek keberadaan/ukuran file (`> 0` byte, dimensi minimal `8x8` piksel), memperbaiki orientasi EXIF, dan mengonversi ke 3 kanal RGB.
@@ -71,45 +71,45 @@ Seluruh 3 tab aplikasi diverifikasi langsung pada Google Chrome resolusi desktop
 
 ![Tampilan Sortasi Tunggal Matang Optimal](../figures/app_ui_single_optimal.png)
 
-*Gambar 1 — Tab Sortasi Tunggal pada sampel uji bersih `FullyRipe1002.jpg` (`2FullyRipe`). Sistem memprediksi Matang Optimal dengan confidence 98,4% (+97,1 pp di atas runner-up), menampilkan Spektrum Kematangan Ordinal 5 tahap, distribusi probabilitas, dan status kualitas Layak Uji dalam satu layar tanpa scroll.*
+*Gambar 1 — Tab Sortasi Tunggal pada sampel uji bersih `FullyRipe1002.jpg` (`2FullyRipe`). Sistem memprediksi Matang Optimal dengan confidence 98,4%, menampilkan 3 KPI ringkas (Confidence, Kualitas Foto, Waktu Proses), daftar probabilitas ordinal 5 kelas (`0 Mentah` → `4 Busuk`), dan detail kualitas citra yang dapat dibuka.*
 
 Pada kasus tandan yang masih ambigu secara visual (sampel uji `Decayed31.jpg` dengan confidence 55,7% vs runner-up Lewat Matang 43,8%), mekanisme *Manual Review Guard* otomatis mengganti keputusan otomatis menjadi peringatan verifikasi petugas:
 
 ![Tampilan Manual Review Guard](../figures/app_ui_single_review_guard.png)
 
-*Gambar 2 — Mekanisme Safety Guard aktif pada `Decayed31.jpg`. Meskipun prediksi teratas (`4Decayed`) cocok dengan label uji, confidence 55,7% berada di bawah ambang 80% sehingga muncul banner Review Manual Grader dan bar semantik merah pada kelas Busuk.*
+*Gambar 2 — Mekanisme Safety Guard aktif pada `Decayed31.jpg`. Karena confidence 55,7% berada di bawah ambang 80%, sistem menampilkan badge serta banner Review Manual Grader dan bar semantik merah pada kelas Busuk.*
 
-Untuk skenario *loading ramp* yang menerima satu lot/truk sekaligus, tab **Sortasi Batch (Lot)** memproses seluruh 11 sampel uji *unseen* dengan rerata 54,5 ms per tandan, menampilkan proporsi mutu lot, antrean review manual (1 tandan), tabel rinci 11 baris, serta tombol unduh CSV:
+Untuk skenario *loading ramp* yang menerima satu lot/truk sekaligus, tab **Sortasi Batch (Lot)** memproses seluruh 11 sampel uji *unseen*, menampilkan ringkasan KPI 4 kolom, proporsi mutu lot, antrean review manual (1 tandan), tabel rinci 11 baris, serta tombol unduh CSV:
 
 ![Tampilan Sortasi Batch Lot](../figures/app_ui_batch_lot.png)
 
 *Gambar 3 — Tab Sortasi Batch (Lot) pada 11 tandan uji unseen. Ringkasan menampilkan 18,2% matang optimal (2/11), 45,5% ditolak (5 tandan Mentah/Busuk), dan 1 tandan masuk antrean review manual (baris ke-11, `Decayed31.jpg`), lengkap dengan ekspor CSV.*
 
-Tab ketiga mendokumentasikan arsitektur pipeline 5 tahap, ringkasan perbandingan model dari Tahap 3 beserta hasil kuantisasi ONNX, dan panduan 5 langkah demo presentasi:
+Tab ketiga (**Info Sistem**) mendokumentasikan alur pemrosesan citra 5 tahap serta ringkasan tabel perbandingan model dari Tahap 3 beserta hasil kuantisasi ONNX INT8:
 
-![Tampilan Arsitektur dan Alur Demo](../figures/app_ui_architecture_demo.png)
+![Tampilan Info Sistem](../figures/app_ui_architecture_demo.png)
 
-*Gambar 4 — Tab Arsitektur & Alur Demo yang merangkum alur inferensi end-to-end, tabel dasar pemilihan model (Exp 1, Exp 6B, Exp 7 FP32, dan Exp 7 ONNX INT8), serta panduan 5 langkah live demo.*
+*Gambar 4 — Tab Info Sistem yang merangkum alur pemrosesan citra 5 tahap, tabel perbandingan model (Baseline CNN, MobileNetV2 Fine-Tuning, ViT-Base PyTorch FP32, dan ViT-Base ONNX INT8), serta catatan uji McNemar dan ketahanan lapangan.*
 
 ---
 
 ## 5. Rencana & Hasil Pengujian Sistem (Tahap 5)
 
-Pengujian sistem dijalankan secara otomatis lewat `pytest` (`tests/test_inference.py`) dan secara interaktif langsung di browser Chrome. Seluruh **16 kasus uji otomatis lulus 100% dalam 2,32 detik**.
+Pengujian sistem dijalankan secara otomatis lewat `pytest` (`tests/test_inference.py`) dan secara interaktif langsung di browser Chrome. Seluruh **18 kasus uji otomatis lulus 100% dalam ~2,5 detik**.
 
 | Kategori Uji | Kasus Uji (`tests/test_inference.py` & Live Browser) | Hasil | Bukti Terukur |
 | :--- | :--- | :--- | :--- |
-| **Functional Testing** | Muat model 5 kelas + prediksi 5 sampel uji bersih (`0Immature` s/d `4Decayed`) + agregasi batch (`summarize_batch`). | **LULUS (7/7)** | 5/5 kelas cocok dengan label asli (`confidence 98,4%–99,9%`), jumlah probabilitas `1,0000`, total komposisi batch = 100%. |
-| **Safety Guard & Quality** | Deteksi sampel ambigu (`< 80%`), simulasi blur (`GaussianBlur r=2,0`), citra gelap (`mean 20`), terlalu terang (`mean 240`), dan resolusi rendah (`64x64`). | **LULUS (3/3)** | `Decayed31.jpg` (55,7%) & citra blur (`sharpness 17,9 < 250`) keduanya memicu `needs_manual_review = True` dan pesan peringatan spesifik. |
-| **Error Handling** | Input `0 byte`, byte rusak/bukan gambar, path tidak ditemukan, dimensi terlalu kecil (`4x4`), direktori model hilang, serta format `Grayscale PNG` & `RGBA WEBP` non-persegi. | **LULUS (3/3)** | Input tidak valid melempar `InvalidImageError` / `FileNotFoundError` secara terkontrol; `Grayscale` & `RGBA` non-persegi dikonversi aman ke RGB. |
+| **Functional Testing** | Muat model 5 kelas + prediksi 5 sampel uji bersih (`0Immature` s/d `4Decayed`) + agregasi batch (`summarize_batch`). | **LULUS (7/7)** | 5/5 kelas cocok dengan label asli (`confidence 96,5%–100,0%`), jumlah probabilitas `1,0000`, total komposisi batch = 100%. |
+| **Safety Guard & Quality** | Deteksi sampel ambigu (`< 80%`), simulasi blur (`GaussianBlur r=2,0`), citra gelap (`mean 20`), terlalu terang (`mean 240`), dan resolusi rendah (`64x64`). | **LULUS (3/3)** | `Decayed31.jpg` (55,7%) & citra blur (`sharpness < 250`) keduanya memicu `needs_manual_review = True` dan pesan peringatan spesifik. |
+| **Error Handling & Resilience** | Input `0 byte`, byte rusak/bukan gambar, `DecompressionBombError`, path tidak ditemukan, dimensi terlalu kecil (`4x4`), direktori model hilang, pemulihan cache unduhan parsial, serta format `Grayscale PNG` & `RGBA WEBP` non-persegi. | **LULUS (5/5)** | Input tidak valid melempar `InvalidImageError` / `FileNotFoundError` secara terkontrol; `Grayscale` & `RGBA` non-persegi dikonversi aman ke RGB; cache parsial otomatis memicu unduhan ulang. |
 | **Performance Testing** | Latensi inferensi tunggal (target `< 1.000 ms`, rerata `< 500 ms`) & isolasi runtime bebas `torch`/`transformers`. | **LULUS (1/1)** | Rerata CPU 47,32 ms (p95 50,70 ms) pada 718 citra uji; `torch` dan `transformers` terverifikasi tidak berada di `sys.modules`. |
 | **Robustness Testing** | Perturbasi JPEG kualitas 30, penurunan kecerahan 70%, dan rotasi 15 derajat pada sampel `2FullyRipe`. | **LULUS (1/1)** | JPEG Q=30 (`90,7%`) dan gelap 70% (`92,4%`) mempertahankan kelas `2FullyRipe`; rotasi 15 derajat tetap stabil dalam batas ordinal `within-1` tanpa *crash*. |
-| **UI Regression & Live E2E** | Audit indentasi HTML pada seluruh renderer + uji klik langsung semua tab, toggle blur, dan tombol lot di Chrome `1440x900`. | **LULUS (1/1 + E2E)** | 0 blok kode HTML bocor, 0 error konsol, 0 *traceback* Streamlit, seluruh elemen utama tampil di atas *fold* layar. |
+| **UI Regression & Live E2E** | Audit indentasi HTML pada seluruh renderer + uji klik langsung semua tab, toggle blur, dan tombol lot di Chrome `1440x900`. | **LULUS (1/1 + E2E)** | 0 blok kode HTML bocor, 0 error konsol, 0 *traceback* Streamlit, seluruh elemen utama tampil rapi tanpa duplikasi panel. |
 
 ### Catatan Bug Fixing Selama Pengembangan
 1. **Freeze Memori pada Cold Start Streamlit (PyTorch + CUDA):** Teridentifikasi pemakaian *pagefile* 8,79 GB saat memuat PyTorch/Transformers di laptop RAM 8 GB. Diperbaiki dengan ekspor **ONNX Runtime INT8** (`82,96 MiB`) dan pengaturan `fileWatcherType = "none"` di `.streamlit/config.toml` → beban RAM turun ke 225,9 MB dan waktu muat menjadi 0,38 detik.
 2. **Kebocoran Indentasi HTML di Parser Markdown Streamlit:** Baris template HTML berindentasi 4 spasi sempat dirender sebagai blok kode teks. Diperbaiki melalui helper `_clean_html()` pada seluruh renderer dan dikunci dengan uji regresi otomatis `test_ui_html_renderers_have_no_markdown_code_indentation`.
-3. **Pemolesan Visual Ronde-2 Berbasis Audit Screenshot:** Menyelaraskan ukuran *masthead* `h1` agar tidak ditimpa gaya bawaan Streamlit, memberi penanda tombol sampel aktif, menyamakan format desimal koma Indonesia, menambahkan warna bar semantik merah untuk kelas `Busuk`/`Mentah`, membatasi tinggi pratinjau foto (`345 px`) agar *caption* terlihat tanpa *scroll*, serta menampilkan seluruh 11 baris tabel batch sekaligus.
+3. **Penyederhanaan Tata Letak & Perbaikan State Uploader:** Menghapus panel duplikat, melipat sidebar secara default, membatasi tinggi pratinjau foto (`300 px`), merapikan bar semantik ordinal 5 kelas, serta mereset widget uploader saat tombol sampel cepat atau `Muat Lot Demo` diklik.
 
 ---
 
@@ -117,7 +117,7 @@ Pengujian sistem dijalankan secara otomatis lewat `pytest` (`tests/test_inferenc
 
 ### Perintah Menjalankan Aplikasi Lokal (Offline)
 ```powershell
-# 1. Jalankan pengujian otomatis (opsional, ~2,3 detik)
+# 1. Jalankan pengujian otomatis (opsional, ~2,5 detik)
 .venv\Scripts\python.exe -m pytest -v tests/test_inference.py
 
 # 2. Jalankan aplikasi SawitGrade QC di browser lokal
@@ -126,11 +126,11 @@ Pengujian sistem dijalankan secara otomatis lewat `pytest` (`tests/test_inferenc
 Buka `http://127.0.0.1:8501` di browser. Tidak membutuhkan koneksi internet maupun GPU.
 
 ### Alur Live Demo 5 Langkah (Untuk Penilaian Akhir)
-1. **Sortasi 5 Kelas Unseen:** Klik tombol sampel cepat `0 · Mentah` sampai `4 · Busuk` di tab **Sortasi Tunggal** untuk menunjukkan perubahan Spektrum Ordinal, probabilitas 5 kelas, dan keputusan OER/FFA.
+1. **Sortasi 5 Kelas Unseen:** Klik tombol sampel cepat `0 · Mentah` sampai `4 · Busuk` di tab **Sortasi Tunggal** untuk menunjukkan perubahan probabilitas 5 tingkat kematangan ordinal dan keputusan OER/FFA.
 2. **Uji Safety Guard (`< 80%`):** Klik `Uji Review (<80%)` (`Decayed31.jpg`) untuk menunjukkan peringatan verifikasi manual otomatis saat confidence 55,7%.
 3. **Uji Deteksi Blur:** Aktifkan *toggle* **Simulasi kamera buram** untuk membuktikan skor ketajaman Laplacian turun dari belasan ribu ke bawah 250 dan langsung memicu peringatan foto buram.
 4. **Uji Unggah Bebas:** Unggah file foto dari `app/sample_images/` atau foto eksternal TBS *close-up*.
-5. **Uji Lot / Batch & Ekspor CSV:** Buka tab **Sortasi Batch (Lot)**, klik **Muat Lot Demo (11 TBS Unseen)**, tunjukkan ringkasan komposisi lot serta antrean review manual, lalu klik **Unduh Rekap Sortasi Lot (.csv)**.
+5. **Uji Lot / Batch & Ekspor CSV:** Buka tab **Sortasi Batch (Lot)**, klik **Muat Lot Demo (11 TBS Uji)**, tunjukkan ringkasan komposisi lot serta antrean review manual, lalu klik **Unduh Rekap Sortasi Lot (.csv)**.
 
 ### Keterbatasan Sistem
 - Dirancang untuk citra **satu tandan TBS close-up**; belum mendukung deteksi multi-tandan di atas truk atau *conveyor belt* bergerak secara *real-time*.

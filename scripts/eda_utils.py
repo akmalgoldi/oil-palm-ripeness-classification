@@ -84,6 +84,7 @@ def image_stats(path: Path) -> dict:
         sobel_y = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
         energy_x = float(np.abs(sobel_x).mean())
         energy_y = float(np.abs(sobel_y).mean())
+        energy_total = energy_x + energy_y
         result.update(
             brightness=float(gray.mean()),
             contrast=float(gray.std()),
@@ -93,7 +94,7 @@ def image_stats(path: Path) -> dict:
             bright_ratio=float((gray > 225).mean()),
             noise_sigma=float((gray.astype(np.float32) - smooth).std()),
             # 0,5 berarti tidak ada arah tepi dominan; jauh dari 0,5 berarti struktur horizontal/vertikal
-            edge_h_ratio=energy_x / (energy_x + energy_y),
+            edge_h_ratio=energy_x / energy_total if energy_total > 0 else 0.5,
             ok=True,
         )
     except Exception as exc:  # file rusak harus tercatat, bukan menghentikan scan

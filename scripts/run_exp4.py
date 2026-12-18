@@ -7,10 +7,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import pandas as pd
-import numpy as np
 import tensorflow as tf
 import matplotlib.pyplot as plt
-from PIL import Image
 
 from scripts.utils import generate_error_analysis_plot, set_seed, plot_confusion_matrix, CLASSES
 from scripts.data import create_dataset
