@@ -1,0 +1,45 @@
+# Python & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments & secrets
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Raw dataset (4.728 citra, 260 MiB) — manifest bersih di data/processed/ tetap di-track
+data/raw/
+
+# Model weights & checkpoints (896+ MiB biner)
+models/
+*.keras
+*.h5
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+
+# Artefak lokal / materi eksternal non-kode
+referensi/
+laporan/
+reports/pdf/
+*.docx
+
+# OS, editor & local AI tooling
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.agents/

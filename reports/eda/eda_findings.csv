@@ -1,0 +1,10 @@
+Temuan,Implikasi,Kemungkinan Tindakan
+Class imbalance,Model bias ke 2FullyRipe/1PartiallyRipe; recall 4Decayed berpotensi rendah.,"Class weight, macro-F1, augmentasi/oversampling kelas minoritas."
+Split resmi stratified,Perbandingan train/val/test adil; tidak perlu split ulang.,Pakai split resmi apa adanya.
+Near-duplicate lintas split,Evaluasi test tidak sepenuhnya independen; 0Immature paling terdampak.,Drop 19 file train yang near-duplicate dengan val/test; laporkan subset test bersih sebagai pembanding.
+Resolusi dan format seragam,Pipeline sederhana; tidak ada variasi resolusi.,Resize ke input model; normalisasi dari statistik train.
+Variasi pencahayaan dan bayangan,"Model bisa belajar kondisi cahaya, bukan fitur buah.",Brightness/contrast augmentation ringan; hindari hue shift ekstrem.
+Subset blur dan kontras rendah,"Fitur tekstur/warna tidak stabil pada 47 citra (0,99%).",Flag dan pertimbangkan exclude dari training; evaluasi robustness blur.
+Background dominan dan occlusion,Model berpotensi memakai background sebagai shortcut.,"Flip, rotasi kecil, zoom 0.9-1.1; hindari crop agresif."
+Kemiripan visual kelas berdekatan,Confusion 1PartiallyRipe-2FullyRipe-3OverRipe; macro-F1 lebih rendah dari accuracy.,Error analysis per pasangan kelas; pertimbangkan ordinal loss/penalti.
+Duplikat exact dan kandidat lintas kelas,Duplikat menambah bobot ganda; dHash sendirian tidak cukup untuk klaim mislabel.,Drop satu dari Decayed321/322; audit label dengan pHash + inspeksi manual.

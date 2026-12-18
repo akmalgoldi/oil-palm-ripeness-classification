@@ -1,0 +1,88 @@
+{
+  "total_images": 4728,
+  "classes": {
+    "0Immature": 758,
+    "1PartiallyRipe": 1405,
+    "2FullyRipe": 1489,
+    "3OverRipe": 665,
+    "4Decayed": 411
+  },
+  "split_counts": {
+    "Training": 3306,
+    "Validation": 704,
+    "Testing": 718
+  },
+  "max_split_deviation_pp": 0.156,
+  "max_split_spread_pp": 0.286,
+  "chi2_statistic": 0.03797,
+  "chi2_p_value": 0.999999994665957,
+  "brightness": {
+    "min": 61.68,
+    "median": 123.8,
+    "max": 185.25
+  },
+  "contrast": {
+    "min": 34.0,
+    "median": 56.79,
+    "max": 91.9
+  },
+  "lap_var": {
+    "min": 750.75,
+    "median": 16320.72,
+    "max": 54354.04,
+    "below_3000": 47
+  },
+  "noise_sigma_median": 28.44,
+  "edge_h_ratio_median": 0.492,
+  "exact_duplicate_groups": 1,
+  "near_duplicate_cross_split": [
+    {
+      "Ambang": 0,
+      "dHash": 2,
+      "pHash": 1,
+      "Gabungan": 2,
+      "Lintas split": 1,
+      "File train": 1,
+      "File val": 1,
+      "File test": 0,
+      "Beda kelas": 0
+    },
+    {
+      "Ambang": 4,
+      "dHash": 9,
+      "pHash": 12,
+      "Gabungan": 19,
+      "Lintas split": 12,
+      "File train": 10,
+      "File val": 7,
+      "File test": 7,
+      "Beda kelas": 0
+    },
+    {
+      "Ambang": 6,
+      "dHash": 22,
+      "pHash": 25,
+      "Gabungan": 36,
+      "Lintas split": 21,
+      "File train": 19,
+      "File val": 9,
+      "File test": 13,
+      "Beda kelas": 1
+    },
+    {
+      "Ambang": 8,
+      "dHash": 46,
+      "pHash": 38,
+      "Gabungan": 61,
+      "Lintas split": 35,
+      "File train": 31,
+      "File val": 16,
+      "File test": 21,
+      "Beda kelas": 7
+    }
+  ],
+  "train_files_near_duplicate_with_val_test": 19,
+  "test_files_affected_at_threshold_6": 13,
+  "train_cleaned_rows": 3286,
+  "test_clean_rows": 705
+}

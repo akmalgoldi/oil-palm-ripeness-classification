@@ -1,0 +1,17 @@
+# Core production app dependencies (Streamlit Community Cloud & local SawitGrade QC)
+numpy>=2.0,<3
+onnxruntime>=1.20,<2
+pandas>=2.2,<3
+pillow>=10.4,<13
+scipy>=1.13,<2
+streamlit>=1.42,<2
+
+# Local testing, metrics, plots, and PDF export
+scikit-learn>=1.5,<2
+matplotlib>=3.9,<4
+pytest>=8.3,<9
+markdown>=3.7,<4
+
+# Optional model training environments (not needed to run SawitGrade QC):
+# - Exp 1-6 (TensorFlow/Keras CPU): tensorflow==2.20.0
+# - Exp 7 (ViT CUDA 12.1): torch==2.5.1+cu121 torchvision==0.20.1+cu121 transformers==4.57.1
