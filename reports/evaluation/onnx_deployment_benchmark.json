@@ -1,0 +1,32 @@
+{
+  "pytorch_ref": {
+    "test_accuracy": 0.9234,
+    "macro_f1": 0.9298,
+    "size_mib": 327.33
+  },
+  "onnx_fp32": {
+    "file": "vit_fp32.onnx",
+    "size_mib": 327.5,
+    "load_sec": 0.743,
+    "test_accuracy": 0.9234,
+    "test_correct": 663,
+    "test_total": 718,
+    "macro_f1": 0.9298,
+    "latency_mean_ms": 112.04,
+    "latency_p95_ms": 135.11
+  },
+  "onnx_int8": {
+    "file": "vit_int8.onnx",
+    "size_mib": 82.96,
+    "load_sec": 0.256,
+    "test_accuracy": 0.9248,
+    "test_correct": 664,
+    "test_total": 718,
+    "macro_f1": 0.9325,
+    "latency_mean_ms": 47.32,
+    "latency_p95_ms": 50.7
+  },
+  "accuracy_drop_fp32_to_int8": -0.0014,
+  "selected_variant": "int8",
+  "selected_file": "vit_int8.onnx"
+}
