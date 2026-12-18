@@ -1,0 +1,382 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from io import BytesIO
+import json
+from pathlib import Path
+import tempfile
+import time
+from typing import Any
+from urllib.error import URLError
+from urllib.request import urlopen
+
+import numpy as np
+import onnxruntime as ort
+from PIL import Image, ImageOps, UnidentifiedImageError
+from scipy.ndimage import laplace
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_MODEL_DIR = ROOT / "models" / "exp7_vit_onnx"
+HF_MODEL_BASE_URL = "https://huggingface.co/AkmalGoldi/sawitgrade-vit-onnx/resolve/main"
+CLASSES = ["0Immature", "1PartiallyRipe", "2FullyRipe", "3OverRipe", "4Decayed"]
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+
+DEFAULT_CONF_THRESHOLD = 0.80  # Stage 3: raises auto-grading accuracy to 95.54% (93.73% coverage)
+DEFAULT_BLUR_THRESHOLD = 250.0  # Calibrated on 256x256 test_clean.csv (blur r=1.5 p95=82.8)
+MIN_BRIGHTNESS = 55.0
+MAX_BRIGHTNESS = 205.0
+MIN_CONTRAST = 25.0
+MIN_SIDE_PX = 112
+
+CLASS_METADATA: dict[str, dict[str, str]] = {
+    "0Immature": {
+        "index": "0",
+        "label_id": "Mentah",
+        "short_id": "Mentah",
+        "action": "Tolak / Tahan Panen",
+        "tone": "negative",
+        "impact": "Kandungan minyak belum optimal; berisiko menurunkan rendemen (OER).",
+    },
+    "1PartiallyRipe": {
+        "index": "1",
+        "label_id": "Matang Sebagian",
+        "short_id": "Matang Sebagian",
+        "action": "Sortir Ulang / Pantau",
+        "tone": "warning",
+        "impact": "Brondolan lepas masih terbatas; rendemen minyak belum mencapai puncak.",
+    },
+    "2FullyRipe": {
+        "index": "2",
+        "label_id": "Matang Optimal",
+        "short_id": "Matang Optimal",
+        "action": "Terima — Mutu Prima",
+        "tone": "positive",
+        "impact": "Kematangan ideal untuk pengolahan CPO dengan OER optimal dan FFA rendah.",
+    },
+    "3OverRipe": {
+        "index": "3",
+        "label_id": "Lewat Matang",
+        "short_id": "Lewat Matang",
+        "action": "Prioritas Olah Cepat",
+        "tone": "warning",
+        "impact": "Banyak brondolan lepas; segera proses agar kadar FFA tidak meningkat.",
+    },
+    "4Decayed": {
+        "index": "4",
+        "label_id": "Busuk",
+        "short_id": "Tolak / Busuk",
+        "action": "Tolak / Pisahkan",
+        "tone": "negative",
+        "impact": "Memicu lonjakan Asam Lemak Bebas (FFA) dan menurunkan mutu CPO.",
+    },
+}
+
+
+class InvalidImageError(ValueError):
+    """Raised when uploaded bytes or path cannot be decoded into a valid RGB image."""
+
+
+@dataclass(frozen=True)
+class QualityReport:
+    width: int
+    height: int
+    sharpness: float
+    brightness: float
+    contrast: float
+    is_blurry: bool
+    is_dark: bool
+    is_overexposed: bool
+    is_low_contrast: bool
+    is_low_res: bool
+    warnings: tuple[str, ...]
+
+    @property
+    def status(self) -> str:
+        return "Perlu Perhatian" if self.warnings else "Layak Uji"
+
+
+def load_rgb_image(source: Path | str | bytes | BytesIO | Image.Image) -> Image.Image:
+    """Validate and decode any supported input into a non-empty RGB PIL Image."""
+    if isinstance(source, Image.Image):
+        img = ImageOps.exif_transpose(source).convert("RGB")
+    elif isinstance(source, (bytes, bytearray)):
+        if not source:
+            raise InvalidImageError("File citra kosong (0 byte).")
+        img = _open_stream(BytesIO(source))
+    elif isinstance(source, BytesIO):
+        source.seek(0)
+        if not source.getbuffer().nbytes:
+            raise InvalidImageError("Stream citra kosong (0 byte).")
+        img = _open_stream(source)
+    else:
+        path = Path(source)
+        if not path.exists() or not path.is_file():
+            raise InvalidImageError(f"File citra tidak ditemukan: {path.name}")
+        if path.stat().st_size == 0:
+            raise InvalidImageError(f"File citra kosong (0 byte): {path.name}")
+        with path.open("rb") as fh:
+            img = _open_stream(BytesIO(fh.read()))
+
+    if img.width < 8 or img.height < 8:
+        raise InvalidImageError(f"Dimensi citra terlalu kecil ({img.width}x{img.height} px).")
+    return img
+
+
+def _open_stream(stream: BytesIO) -> Image.Image:
+    try:
+        with Image.open(stream) as raw:
+            raw.load()
+            return ImageOps.exif_transpose(raw).convert("RGB")
+    except (UnidentifiedImageError, OSError, SyntaxError) as exc:
+        raise InvalidImageError(
+            "File tidak dapat dibaca sebagai citra yang valid (format rusak atau bukan gambar)."
+        ) from exc
+
+
+def analyze_image_quality(
+    image: Image.Image,
+    blur_threshold: float = DEFAULT_BLUR_THRESHOLD,
+) -> QualityReport:
+    """Measure resolution-normalized sharpness (Laplacian variance), brightness, and contrast."""
+    rgb = load_rgb_image(image)
+    w, h = rgb.size
+    std_rgb = rgb.resize((256, 256), Image.Resampling.BILINEAR)
+    arr = np.asarray(std_rgb, dtype=np.float32)
+    gray = np.asarray(std_rgb.convert("L"), dtype=np.float32)
+
+    sharpness = float(laplace(gray).var())
+    brightness = float(arr.mean())
+    contrast = float(arr.std())
+
+    is_blurry = sharpness < blur_threshold
+    is_dark = brightness < MIN_BRIGHTNESS
+    is_overexposed = brightness > MAX_BRIGHTNESS
+    is_low_contrast = contrast < MIN_CONTRAST
+    is_low_res = min(w, h) < MIN_SIDE_PX
+
+    warnings: list[str] = []
+    if is_blurry:
+        warnings.append(
+            f"Citra terdeteksi buram (ketajaman {sharpness:.0f} < {blur_threshold:.0f}); ambil ulang foto lebih fokus."
+        )
+    if is_dark:
+        warnings.append(f"Pencahayaan terlalu gelap (rerata {brightness:.0f}/255).")
+    if is_overexposed:
+        warnings.append(f"Pencahayaan terlalu terang / silau (rerata {brightness:.0f}/255).")
+    if is_low_contrast:
+        warnings.append(f"Kontras citra rendah (std {contrast:.1f}).")
+    if is_low_res:
+        warnings.append(f"Resolusi citra rendah ({w}x{h} px); minimal {MIN_SIDE_PX}x{MIN_SIDE_PX} px.")
+
+    return QualityReport(
+        width=w,
+        height=h,
+        sharpness=round(sharpness, 1),
+        brightness=round(brightness, 1),
+        contrast=round(contrast, 1),
+        is_blurry=is_blurry,
+        is_dark=is_dark,
+        is_overexposed=is_overexposed,
+        is_low_contrast=is_low_contrast,
+        is_low_res=is_low_res,
+        warnings=tuple(warnings),
+    )
+
+
+def _softmax(logits: np.ndarray) -> np.ndarray:
+    shifted = logits - np.max(logits)
+    exps = np.exp(shifted)
+    return exps / np.sum(exps)
+
+
+def _download_file(url: str, dest: Path) -> None:
+    """Download a file atomically via a .part temp file to prevent corrupt cache."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = dest.with_suffix(dest.suffix + ".part")
+    try:
+        with urlopen(url, timeout=120) as resp, tmp_path.open("wb") as out:
+            while True:
+                chunk = resp.read(1024 * 1024)
+                if not chunk:
+                    break
+                out.write(chunk)
+        tmp_path.replace(dest)
+    except (URLError, OSError) as exc:
+        tmp_path.unlink(missing_ok=True)
+        raise RuntimeError(f"Gagal mengunduh artefak model dari {url}: {exc}") from exc
+
+
+def _ensure_cloud_model(target_dir: Path) -> Path:
+    """Ensure ONNX metadata and weights exist, downloading from HF Model Hub on cloud deploy."""
+    meta_path = target_dir / "metadata.json"
+    if meta_path.exists():
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        if (target_dir / meta["selected_file"]).exists():
+            return target_dir
+
+    # Fall back to system temp cache if repository directory is read-only
+    work_dir = target_dir
+    try:
+        work_dir.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        work_dir = Path(tempfile.gettempdir()) / "sawitgrade_vit_onnx"
+        work_dir.mkdir(parents=True, exist_ok=True)
+
+    meta_file = work_dir / "metadata.json"
+    if not meta_file.exists():
+        _download_file(f"{HF_MODEL_BASE_URL}/metadata.json", meta_file)
+    meta = json.loads(meta_file.read_text(encoding="utf-8"))
+    model_file = work_dir / meta["selected_file"]
+    if not model_file.exists():
+        _download_file(f"{HF_MODEL_BASE_URL}/{meta['selected_file']}", model_file)
+    return work_dir
+
+
+class RipenessClassifier:
+    """Lightweight production inference engine powered by ONNX Runtime (zero PyTorch/Transformers overhead)."""
+
+    def __init__(self, model_dir: Path | str = DEFAULT_MODEL_DIR, allow_download: bool | None = None):
+        requested_dir = Path(model_dir)
+        # Only auto-download when using the default model path (e.g. Streamlit Cloud deploy)
+        if allow_download is None:
+            allow_download = requested_dir.resolve() == DEFAULT_MODEL_DIR.resolve()
+        if allow_download and not (requested_dir / "metadata.json").exists():
+            self.model_dir = _ensure_cloud_model(requested_dir)
+        else:
+            self.model_dir = requested_dir
+
+        meta_path = self.model_dir / "metadata.json"
+        if not meta_path.exists():
+            raise FileNotFoundError(
+                f"Direktori model ONNX tidak ditemukan: {self.model_dir}. "
+                "Jalankan `python scripts/export_vit_onnx.py` terlebih dahulu."
+            )
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        self.class_names: list[str] = meta["classes"]
+        if self.class_names != CLASSES:
+            raise ValueError(f"Urutan label model tidak sesuai standar: {self.class_names}")
+
+        self.width = int(meta["width"])
+        self.height = int(meta["height"])
+        self.mean = np.array(meta["image_mean"], dtype=np.float32)
+        self.std = np.array(meta["image_std"], dtype=np.float32)
+        self.variant = str(meta.get("selected_variant", "int8")).upper()
+        model_file = self.model_dir / meta["selected_file"]
+        if not model_file.exists():
+            raise FileNotFoundError(f"File model ONNX tidak ditemukan: {model_file}")
+
+        self.model_size_mib = round(model_file.stat().st_size / (1024 * 1024), 1)
+
+        opts = ort.SessionOptions()
+        opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        t0 = time.perf_counter()
+        self.session = ort.InferenceSession(
+            str(model_file),
+            sess_options=opts,
+            providers=["CPUExecutionProvider"],
+        )
+        self.input_name = self.session.get_inputs()[0].name
+        self.load_sec = round(time.perf_counter() - t0, 3)
+
+    @property
+    def device_label(self) -> str:
+        return f"ONNX Runtime · {self.variant} ({self.model_size_mib:.0f} MiB)"
+
+    def _preprocess(self, rgb: Image.Image) -> np.ndarray:
+        # Matches ViTImageProcessor: bilinear 224x224 + normalize to [-1, 1] + NCHW float32
+        resized = rgb.resize((self.width, self.height), Image.Resampling.BILINEAR)
+        arr = np.asarray(resized, dtype=np.float32) / 255.0
+        arr = (arr - self.mean) / self.std
+        return np.transpose(arr, (2, 0, 1))[None, ...]
+
+    def predict(
+        self,
+        source: Path | str | bytes | BytesIO | Image.Image,
+        conf_threshold: float = DEFAULT_CONF_THRESHOLD,
+        blur_threshold: float = DEFAULT_BLUR_THRESHOLD,
+    ) -> dict[str, Any]:
+        """Run quality checks + ONNX Runtime forward pass and return a structured grading decision."""
+        rgb = load_rgb_image(source)
+        quality = analyze_image_quality(rgb, blur_threshold=blur_threshold)
+
+        t0 = time.perf_counter()
+        pixel_values = self._preprocess(rgb)
+        logits = self.session.run(None, {self.input_name: pixel_values})[0][0]
+        probs = _softmax(logits.astype(np.float64))
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+
+        pred_idx = int(np.argmax(probs))
+        pred_class = self.class_names[pred_idx]
+        confidence = float(probs[pred_idx])
+        order = np.argsort(probs)[::-1]
+        second_idx = int(order[1])
+        margin = float(probs[pred_idx] - probs[second_idx])
+
+        needs_review = confidence < conf_threshold or quality.is_blurry
+        review_reasons: list[str] = []
+        if confidence < conf_threshold:
+            conf_str = f"{confidence * 100:.1f}".replace(".", ",")
+            review_reasons.append(
+                f"Confidence {conf_str}% di bawah ambang otomatis {conf_threshold * 100:.0f}%."
+            )
+        if quality.is_blurry:
+            review_reasons.append("Foto terdeteksi buram sehingga rawan salah kelas.")
+
+        meta = CLASS_METADATA[pred_class]
+        prob_map = {cls: float(probs[i]) for i, cls in enumerate(self.class_names)}
+
+        return {
+            "class_name": pred_class,
+            "class_index": pred_idx,
+            "label_id": meta["label_id"],
+            "action": meta["action"],
+            "tone": meta["tone"],
+            "impact": meta["impact"],
+            "confidence": confidence,
+            "margin": margin,
+            "runner_up_class": self.class_names[second_idx],
+            "runner_up_prob": float(probs[second_idx]),
+            "probabilities": prob_map,
+            "needs_manual_review": needs_review,
+            "review_reasons": review_reasons,
+            "conf_threshold": conf_threshold,
+            "latency_ms": round(latency_ms, 2),
+            "device": self.device_label,
+            "quality": quality,
+        }
+
+
+def summarize_batch(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Aggregate lot-level grading counts, percentages, and manual-review queue."""
+    total = len(records)
+    counts = {cls: 0 for cls in CLASSES}
+    review_count = 0
+    blur_count = 0
+    latencies: list[float] = []
+
+    for rec in records:
+        counts[rec["class_name"]] += 1
+        if rec["needs_manual_review"]:
+            review_count += 1
+        if rec["quality"].is_blurry:
+            blur_count += 1
+        latencies.append(float(rec["latency_ms"]))
+
+    shares = {cls: (counts[cls] / total * 100.0 if total else 0.0) for cls in CLASSES}
+    acceptable = counts["2FullyRipe"] + counts["1PartiallyRipe"] + counts["3OverRipe"]
+    rejected = counts["0Immature"] + counts["4Decayed"]
+
+    return {
+        "total": total,
+        "counts": counts,
+        "shares": shares,
+        "optimal_count": counts["2FullyRipe"],
+        "optimal_pct": shares["2FullyRipe"],
+        "rejected_count": rejected,
+        "rejected_pct": (rejected / total * 100.0 if total else 0.0),
+        "acceptable_count": acceptable,
+        "review_count": review_count,
+        "review_pct": (review_count / total * 100.0 if total else 0.0),
+        "blur_count": blur_count,
+        "avg_latency_ms": round(float(np.mean(latencies)), 2) if latencies else 0.0,
+    }
