@@ -30,7 +30,7 @@ SAMPLES = json.loads((SAMPLE_DIR / "samples.json").read_text(encoding="utf-8"))
 @pytest.fixture(scope="module")
 def classifier() -> RipenessClassifier:
     clf = RipenessClassifier()
-    # One warm-up forward pass so CUDA kernel compilation does not skew latency measurements.
+    # One warm-up forward pass so first-run ONNX Runtime overhead does not skew latency measurements.
     first_quick = next(s for s in SAMPLES if s["role"] == "quick")
     clf.predict(SAMPLE_DIR / first_quick["file"])
     return clf
@@ -98,6 +98,44 @@ def test_error_handling_invalid_inputs_and_missing_model(tmp_path: Path) -> None
 
     with pytest.raises(FileNotFoundError):
         RipenessClassifier(model_dir=tmp_path / "missing_model_dir")
+
+
+def test_decompression_bomb_converted_to_invalid_image_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    def _raise_bomb(*_args, **_kwargs):
+        raise Image.DecompressionBombError("oversized image")
+
+    monkeypatch.setattr(Image, "open", _raise_bomb)
+    with pytest.raises(InvalidImageError):
+        load_rgb_image(b"fake-bytes")
+
+
+def test_partial_cache_triggers_cloud_download(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.inference as inf
+
+    # metadata.json exists, but the ONNX weight file is missing (simulates interrupted download)
+    (tmp_path / "metadata.json").write_text(
+        json.dumps(
+            {
+                "classes": CLASSES,
+                "width": 224,
+                "height": 224,
+                "image_mean": [0.5, 0.5, 0.5],
+                "image_std": [0.5, 0.5, 0.5],
+                "selected_file": "vit_int8.onnx",
+            }
+        ),
+        encoding="utf-8",
+    )
+    called: list[Path] = []
+
+    def _fake_ensure(target: Path) -> Path:
+        called.append(target)
+        return target
+
+    monkeypatch.setattr(inf, "_ensure_cloud_model", _fake_ensure)
+    with pytest.raises(FileNotFoundError):
+        RipenessClassifier(model_dir=tmp_path, allow_download=True)
+    assert called == [tmp_path]
 
 
 @pytest.mark.parametrize("mode,size,fmt", [("L", (256, 256), "PNG"), ("RGBA", (320, 200), "WEBP")])

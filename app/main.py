@@ -55,6 +55,8 @@ def render_single_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: 
     if "active_sample" not in st.session_state:
         default = next((s for s in quick_samples if s["true_class"] == "2FullyRipe"), quick_samples[0] if quick_samples else None)
         st.session_state["active_sample"] = default
+    if "single_uploader_ver" not in st.session_state:
+        st.session_state["single_uploader_ver"] = 0
 
     col_left, col_right = st.columns([5, 6], gap="large")
 
@@ -64,7 +66,7 @@ def render_single_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: 
             "Unggah foto TBS (.jpg, .jpeg, .png, .webp)",
             type=["jpg", "jpeg", "png", "webp", "bmp"],
             label_visibility="collapsed",
-            key="single_uploader",
+            key=f"single_uploader_{st.session_state['single_uploader_ver']}",
         )
 
         if quick_samples:
@@ -83,6 +85,7 @@ def render_single_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: 
                 btn_type = "primary" if item["file"] == active_file else "secondary"
                 if col.button(lbl, key=f"sample_{item['file']}", type=btn_type, use_container_width=True):
                     st.session_state["active_sample"] = item
+                    st.session_state["single_uploader_ver"] += 1
                     st.rerun()
 
         simulate_blur = st.toggle(
@@ -130,6 +133,8 @@ def render_single_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: 
 
 def render_batch_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: float) -> None:
     samples = load_demo_samples()
+    if "batch_uploader_ver" not in st.session_state:
+        st.session_state["batch_uploader_ver"] = 0
 
     top_l, top_r = st.columns([8, 4], gap="medium")
     with top_l:
@@ -137,7 +142,7 @@ def render_batch_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: f
             "Unggah beberapa foto TBS sekaligus untuk sortasi lot / truk",
             type=["jpg", "jpeg", "png", "webp", "bmp"],
             accept_multiple_files=True,
-            key="batch_uploader",
+            key=f"batch_uploader_{st.session_state['batch_uploader_ver']}",
         )
     with top_r:
         st.markdown('<div class="sg-panel-title">Simulasi Cepat Lot</div>', unsafe_allow_html=True)
@@ -149,7 +154,10 @@ def render_batch_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: f
         )
         if use_demo_lot:
             st.session_state["run_demo_lot"] = True
-        if uploads:
+            if uploads:
+                st.session_state["batch_uploader_ver"] += 1
+                st.rerun()
+        elif uploads:
             st.session_state["run_demo_lot"] = False
 
     inputs: list[tuple[str, bytes | Path]] = []

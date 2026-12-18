@@ -252,7 +252,7 @@ section[data-testid="stSidebar"] .block-container {
 
 .sg-bar-row {
     display: grid;
-    grid-template-columns: 150px 1fr 56px;
+    grid-template-columns: 150px 1fr minmax(68px, auto);
     align-items: center;
     gap: 0.65rem;
     padding: 0.42rem 0;
@@ -287,6 +287,7 @@ section[data-testid="stSidebar"] .block-container {
     font-size: 0.8rem;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 .sg-bar-num.is-top { color: var(--ink); font-weight: 600; }
 

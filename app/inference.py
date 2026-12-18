@@ -32,7 +32,6 @@ CLASS_METADATA: dict[str, dict[str, str]] = {
     "0Immature": {
         "index": "0",
         "label_id": "Mentah",
-        "short_id": "Mentah",
         "action": "Tolak / Tahan Panen",
         "tone": "negative",
         "impact": "Kandungan minyak belum optimal; berisiko menurunkan rendemen (OER).",
@@ -40,7 +39,6 @@ CLASS_METADATA: dict[str, dict[str, str]] = {
     "1PartiallyRipe": {
         "index": "1",
         "label_id": "Matang Sebagian",
-        "short_id": "Matang Sebagian",
         "action": "Sortir Ulang / Pantau",
         "tone": "warning",
         "impact": "Brondolan lepas masih terbatas; rendemen minyak belum mencapai puncak.",
@@ -48,7 +46,6 @@ CLASS_METADATA: dict[str, dict[str, str]] = {
     "2FullyRipe": {
         "index": "2",
         "label_id": "Matang Optimal",
-        "short_id": "Matang Optimal",
         "action": "Terima — Mutu Prima",
         "tone": "positive",
         "impact": "Kematangan ideal untuk pengolahan CPO dengan OER optimal dan FFA rendah.",
@@ -56,7 +53,6 @@ CLASS_METADATA: dict[str, dict[str, str]] = {
     "3OverRipe": {
         "index": "3",
         "label_id": "Lewat Matang",
-        "short_id": "Lewat Matang",
         "action": "Prioritas Olah Cepat",
         "tone": "warning",
         "impact": "Banyak brondolan lepas; segera proses agar kadar FFA tidak meningkat.",
@@ -64,7 +60,6 @@ CLASS_METADATA: dict[str, dict[str, str]] = {
     "4Decayed": {
         "index": "4",
         "label_id": "Busuk",
-        "short_id": "Tolak / Busuk",
         "action": "Tolak / Pisahkan",
         "tone": "negative",
         "impact": "Memicu lonjakan Asam Lemak Bebas (FFA) dan menurunkan mutu CPO.",
@@ -127,9 +122,9 @@ def _open_stream(stream: BytesIO) -> Image.Image:
         with Image.open(stream) as raw:
             raw.load()
             return ImageOps.exif_transpose(raw).convert("RGB")
-    except (UnidentifiedImageError, OSError, SyntaxError) as exc:
+    except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError) as exc:
         raise InvalidImageError(
-            "File tidak dapat dibaca sebagai citra yang valid (format rusak atau bukan gambar)."
+            "File tidak dapat dibaca sebagai citra yang valid (format rusak atau ukuran terlalu besar)."
         ) from exc
 
 
@@ -240,10 +235,7 @@ class RipenessClassifier:
         # Only auto-download when using the default model path (e.g. Streamlit Cloud deploy)
         if allow_download is None:
             allow_download = requested_dir.resolve() == DEFAULT_MODEL_DIR.resolve()
-        if allow_download and not (requested_dir / "metadata.json").exists():
-            self.model_dir = _ensure_cloud_model(requested_dir)
-        else:
-            self.model_dir = requested_dir
+        self.model_dir = _ensure_cloud_model(requested_dir) if allow_download else requested_dir
 
         meta_path = self.model_dir / "metadata.json"
         if not meta_path.exists():
@@ -363,7 +355,6 @@ def summarize_batch(records: list[dict[str, Any]]) -> dict[str, Any]:
         latencies.append(float(rec["latency_ms"]))
 
     shares = {cls: (counts[cls] / total * 100.0 if total else 0.0) for cls in CLASSES}
-    acceptable = counts["2FullyRipe"] + counts["1PartiallyRipe"] + counts["3OverRipe"]
     rejected = counts["0Immature"] + counts["4Decayed"]
 
     return {
@@ -374,7 +365,6 @@ def summarize_batch(records: list[dict[str, Any]]) -> dict[str, Any]:
         "optimal_pct": shares["2FullyRipe"],
         "rejected_count": rejected,
         "rejected_pct": (rejected / total * 100.0 if total else 0.0),
-        "acceptable_count": acceptable,
         "review_count": review_count,
         "review_pct": (review_count / total * 100.0 if total else 0.0),
         "blur_count": blur_count,
