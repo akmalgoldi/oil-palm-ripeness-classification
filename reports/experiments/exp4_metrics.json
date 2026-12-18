@@ -1,0 +1,162 @@
+{
+  "duration_sec": 1943.6,
+  "total_params": 8409669,
+  "trainable_params": 8409221,
+  "non_trainable_params": 448,
+  "best_val_loss": 1.0739,
+  "best_val_loss_epoch": 6,
+  "best_val_acc": 0.6179,
+  "best_val_acc_epoch": 6,
+  "final_train_loss": 0.0253,
+  "final_val_loss": 1.8918,
+  "final_train_acc": 0.9939,
+  "final_val_acc": 0.5838,
+  "generalization_gap": 0.4101,
+  "epoch_train_acc_80": 4,
+  "epoch_train_acc_90": 5,
+  "epoch_train_acc_95": 7,
+  "official": {
+    "test_loss": 1.0537,
+    "test_accuracy": 0.6351,
+    "macro_precision": 0.698,
+    "macro_recall": 0.5767,
+    "macro_f1": 0.586,
+    "weighted_precision": 0.6698,
+    "weighted_recall": 0.6351,
+    "weighted_f1": 0.6128,
+    "confusion_matrix": [
+      [
+        94,
+        6,
+        13,
+        1,
+        1
+      ],
+      [
+        16,
+        123,
+        72,
+        2,
+        0
+      ],
+      [
+        15,
+        20,
+        190,
+        0,
+        0
+      ],
+      [
+        11,
+        27,
+        34,
+        22,
+        8
+      ],
+      [
+        3,
+        4,
+        27,
+        2,
+        27
+      ]
+    ],
+    "report_dict": {
+      "0Immature": {
+        "precision": 0.6762589928057554,
+        "recall": 0.8173913043478261,
+        "f1-score": 0.7401574803149606,
+        "support": 115.0
+      },
+      "1PartiallyRipe": {
+        "precision": 0.6833333333333333,
+        "recall": 0.5774647887323944,
+        "f1-score": 0.6259541984732825,
+        "support": 213.0
+      },
+      "2FullyRipe": {
+        "precision": 0.5654761904761905,
+        "recall": 0.8444444444444444,
+        "f1-score": 0.6773618538324421,
+        "support": 225.0
+      },
+      "3OverRipe": {
+        "precision": 0.8148148148148148,
+        "recall": 0.21568627450980393,
+        "f1-score": 0.34108527131782945,
+        "support": 102.0
+      },
+      "4Decayed": {
+        "precision": 0.75,
+        "recall": 0.42857142857142855,
+        "f1-score": 0.5454545454545454,
+        "support": 63.0
+      },
+      "accuracy": 0.6350974930362117,
+      "macro avg": {
+        "precision": 0.6979766662860187,
+        "recall": 0.5767116481211795,
+        "f1-score": 0.586002669878612,
+        "support": 718.0
+      },
+      "weighted avg": {
+        "precision": 0.6697953177450081,
+        "recall": 0.6350974930362117,
+        "f1-score": 0.6128232669378608,
+        "support": 718.0
+      }
+    },
+    "report_text": "                precision    recall  f1-score   support\n\n     0Immature       0.68      0.82      0.74       115\n1PartiallyRipe       0.68      0.58      0.63       213\n    2FullyRipe       0.57      0.84      0.68       225\n     3OverRipe       0.81      0.22      0.34       102\n      4Decayed       0.75      0.43      0.55        63\n\n      accuracy                           0.64       718\n     macro avg       0.70      0.58      0.59       718\n  weighted avg       0.67      0.64      0.61       718\n"
+  },
+  "clean": {
+    "test_loss": 1.0673,
+    "test_accuracy": 0.6312,
+    "macro_precision": 0.6934,
+    "macro_recall": 0.5741,
+    "macro_f1": 0.5827,
+    "weighted_f1": 0.6093,
+    "confusion_matrix": [
+      [
+        84,
+        6,
+        13,
+        1,
+        1
+      ],
+      [
+        16,
+        123,
+        71,
+        2,
+        0
+      ],
+      [
+        15,
+        20,
+        189,
+        0,
+        0
+      ],
+      [
+        11,
+        27,
+        33,
+        22,
+        8
+      ],
+      [
+        3,
+        4,
+        27,
+        2,
+        27
+      ]
+    ]
+  },
+  "checkpoint_epoch": 6,
+  "checkpoint_val_loss": 1.0739,
+  "checkpoint_val_acc": 0.6179,
+  "checkpoint_train_loss": 0.1872,
+  "checkpoint_train_acc": 0.9458,
+  "checkpoint_gap": 0.3279
+}

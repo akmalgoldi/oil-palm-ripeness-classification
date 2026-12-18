@@ -1,0 +1,190 @@
+{
+  "duration_sec": 1503.3,
+  "official": {
+    "test_loss": 1.1063,
+    "test_accuracy": 0.6142,
+    "macro_precision": 0.6438,
+    "macro_recall": 0.5773,
+    "macro_f1": 0.592,
+    "weighted_f1": 0.6054,
+    "confusion_matrix": [
+      [
+        86,
+        16,
+        11,
+        1,
+        1
+      ],
+      [
+        12,
+        171,
+        25,
+        4,
+        1
+      ],
+      [
+        15,
+        80,
+        119,
+        6,
+        5
+      ],
+      [
+        3,
+        43,
+        13,
+        37,
+        6
+      ],
+      [
+        4,
+        11,
+        7,
+        13,
+        28
+      ]
+    ],
+    "report_dict": {
+      "0Immature": {
+        "precision": 0.7166666666666667,
+        "recall": 0.7478260869565218,
+        "f1-score": 0.7319148936170212,
+        "support": 115.0
+      },
+      "1PartiallyRipe": {
+        "precision": 0.5327102803738317,
+        "recall": 0.8028169014084507,
+        "f1-score": 0.6404494382022472,
+        "support": 213.0
+      },
+      "2FullyRipe": {
+        "precision": 0.68,
+        "recall": 0.5288888888888889,
+        "f1-score": 0.595,
+        "support": 225.0
+      },
+      "3OverRipe": {
+        "precision": 0.6065573770491803,
+        "recall": 0.3627450980392157,
+        "f1-score": 0.4539877300613497,
+        "support": 102.0
+      },
+      "4Decayed": {
+        "precision": 0.6829268292682927,
+        "recall": 0.4444444444444444,
+        "f1-score": 0.5384615384615384,
+        "support": 63.0
+      },
+      "accuracy": 0.6142061281337048,
+      "macro avg": {
+        "precision": 0.6437722306715943,
+        "recall": 0.5773442839475044,
+        "f1-score": 0.5919627200684313,
+        "support": 718.0
+      },
+      "weighted avg": {
+        "precision": 0.6320016700406847,
+        "recall": 0.6142061281337048,
+        "f1-score": 0.6054188976216862,
+        "support": 718.0
+      }
+    },
+    "report_text": "                precision    recall  f1-score   support\n\n     0Immature       0.72      0.75      0.73       115\n1PartiallyRipe       0.53      0.80      0.64       213\n    2FullyRipe       0.68      0.53      0.59       225\n     3OverRipe       0.61      0.36      0.45       102\n      4Decayed       0.68      0.44      0.54        63\n\n      accuracy                           0.61       718\n     macro avg       0.64      0.58      0.59       718\n  weighted avg       0.63      0.61      0.61       718\n"
+  },
+  "clean": {
+    "test_loss": 1.1124,
+    "test_accuracy": 0.6142,
+    "macro_precision": 0.6425,
+    "macro_recall": 0.5793,
+    "macro_f1": 0.5924,
+    "weighted_f1": 0.6053,
+    "confusion_matrix": [
+      [
+        79,
+        14,
+        10,
+        1,
+        1
+      ],
+      [
+        12,
+        170,
+        25,
+        4,
+        1
+      ],
+      [
+        15,
+        79,
+        119,
+        6,
+        5
+      ],
+      [
+        3,
+        43,
+        12,
+        37,
+        6
+      ],
+      [
+        4,
+        11,
+        7,
+        13,
+        28
+      ]
+    ],
+    "report_dict": {
+      "0Immature": {
+        "precision": 0.6991150442477876,
+        "recall": 0.7523809523809524,
+        "f1-score": 0.7247706422018348,
+        "support": 105.0
+      },
+      "1PartiallyRipe": {
+        "precision": 0.5362776025236593,
+        "recall": 0.8018867924528302,
+        "f1-score": 0.6427221172022685,
+        "support": 212.0
+      },
+      "2FullyRipe": {
+        "precision": 0.6878612716763006,
+        "recall": 0.53125,
+        "f1-score": 0.5994962216624685,
+        "support": 224.0
+      },
+      "3OverRipe": {
+        "precision": 0.6065573770491803,
+        "recall": 0.36633663366336633,
+        "f1-score": 0.4567901234567901,
+        "support": 101.0
+      },
+      "4Decayed": {
+        "precision": 0.6829268292682927,
+        "recall": 0.4444444444444444,
+        "f1-score": 0.5384615384615384,
+        "support": 63.0
+      },
+      "accuracy": 0.6141843971631206,
+      "macro avg": {
+        "precision": 0.6425476249530442,
+        "recall": 0.5792597645883186,
+        "f1-score": 0.59244812859698,
+        "support": 705.0
+      },
+      "weighted avg": {
+        "precision": 0.6318660164005596,
+        "recall": 0.6141843971631206,
+        "f1-score": 0.6052539564860698,
+        "support": 705.0
+      }
+    }
+  },
+  "checkpoint_epoch": 13,
+  "checkpoint_val_loss": 1.1547,
+  "checkpoint_val_acc": 0.5895,
+  "checkpoint_train_loss": 0.4787,
+  "checkpoint_train_acc": 0.8192,
+  "checkpoint_gap": 0.2297
+}
