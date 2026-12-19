@@ -40,6 +40,7 @@ Seluruh kandidat model dievaluasi menggunakan protokol yang seragam dan bebas ke
 *\*Catatan Exp 5: Secara seleksi validasi, `LR 0,001` (= Baseline Exp 1, Test Acc 61,42%) unggul; baris di atas menampilkan varian non-baseline terbaik (`LR 0,0001`) yang mencetak Test Loss terendah (0,9334) di antara seluruh CNN Scratch.*
 
 Lintasan evaluasi memperlihatkan dua lompatan kualitas yang jelas:
+
 1. **CNN Scratch → Pretrained CNN (Exp 3 → Exp 6B):** Akurasi uji melonjak +21,31% (64,07% → 85,38%), Macro F1 naik +0,2204, dan *checkpoint gap* turun drastis dari 28,73% ke 8,55%.
 2. **Pretrained CNN → Vision Transformer (Exp 6B → Exp 7):** Akurasi uji kembali melompat **+6,96%** (85,38% → **92,34%**), Macro F1 naik **+0,0669** (0,8629 → **0,9298**), Test Loss terpangkas nyaris separuh (0,4104 → **0,2235**), dan *checkpoint gap* mengecil lagi menjadi **6,40%**.
 
@@ -54,6 +55,7 @@ Lintasan evaluasi memperlihatkan dua lompatan kualitas yang jelas:
 ### 3.1 Uji Signifikansi Statistik (McNemar Exact Test)
 
 Pada 718 citra uji resmi yang sama persis:
+
 - **Sama-sama benar:** 595 citra (82,9%)
 - **Hanya ViT benar, MobileNetV2 salah:** **68 citra**
 - **Hanya MobileNetV2 benar, ViT salah:** **18 citra**
@@ -64,6 +66,7 @@ Statistik McNemar (terkoreksi kontinuitas) bernilai **27,9186** dengan *exact tw
 ### 3.2 Keunggulan di Seluruh 5 Kelas
 
 ViT-Base mengalahkan MobileNetV2 6B di **semua 5 kelas tanpa pengecualian**:
+
 - `0Immature`: F1 0,9391 → **0,9593** (Precision sempurna **100,0%**; nol tandan mentah salah prediksi positif).
 - `1PartiallyRipe`: F1 0,8260 → **0,9051** (+0,0791; recall naik dari 83,6% ke **96,2%**).
 - `2FullyRipe`: F1 0,8484 → **0,9276** (+0,0793; precision naik dari 83,9% ke **94,5%**).
@@ -98,6 +101,7 @@ Karena tingkat kematangan TBS bersifat berurutan (`0 → 1 → 2 → 3 → 4`), 
 *Gambar 4 — Baris atas (hijau): contoh 4 dari 68 kasus di mana ViT memperbaiki kesalahan MobileNetV2 6B. Baris bawah (merah): contoh 4 dari 37 kasus tersulit di mana kedua model sama-sama gagal.*
 
 Pola kegagalan utama yang teridentifikasi dari 37 kasus *shared errors*:
+
 1. **Ambiguitas Biologis di Batas Transisi (`1PartiallyRipe` ↔ `2FullyRipe` & `3OverRipe` ↔ `4Decayed`):** Tandan `3OverRipe` yang brondolannya nyaris habis dan duri mulai mengering tampak hampir identik dengan `4Decayed` (baris bawah kolom 4, kedua model menebak `4Decayed` dengan keyakinan 86,7% dan 98,8%).
 2. **Anomali Warna/Luka Permukaan:** Tandan berlabel `0Immature` yang menampilkan daging buah oranye terbuka atau brondolan merah di tengah (baris bawah kolom 3) membuat kedua model menebak lebih matang.
 3. **Bayangan Tajam pada Eksokarp:** Bagian buah merah-oranye yang jatuh di area bayangan gelap membuat proporsi area matang terlihat lebih sedikit sehingga `2FullyRipe` bergeser ke `1PartiallyRipe` (baris bawah kolom 2).
@@ -141,13 +145,13 @@ Dengan menetapkan **ambang review manual di bawah 80%** pada aplikasi Tahap 4, *
 
 ### Benchmark Latensi Inferensi Aktual (Single Image)
 
-| Model | Perangkat | Latensi Rata-rata | Latensi p95 | Ukuran Bobot | Target Problem Statement (`< 2.000 ms`) |
+| Model | Perangkat | Latensi Rata-rata | Latensi p95 | Ukuran Bobot | Target Problem Statement (`≤ 1.000 ms`) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| MobileNetV2 6B | CPU (Intel i5-12450H) | 142,29 ms | 167,10 ms | **20,78 MiB** | Lulus (14× lebih cepat dari batas) |
-| **ViT-Base Exp 7** | **GPU (RTX 3050 4 GB)** | **14,84 ms** | **21,64 ms** | 327,33 MiB | **Lulus (135× lebih cepat dari batas)** |
-| **ViT-Base Exp 7** | **CPU (Intel i5-12450H)** | **249,55 ms** | **311,24 ms** | 327,33 MiB | **Lulus (8× lebih cepat dari batas)** |
+| MobileNetV2 6B | CPU (Intel i5-12450H) | 142,29 ms | 167,10 ms | **20,78 MiB** | Lulus (7× lebih cepat dari batas) |
+| **ViT-Base Exp 7** | **GPU (RTX 3050 4 GB)** | **14,84 ms** | **21,64 ms** | 327,33 MiB | **Lulus (67× lebih cepat dari batas)** |
+| **ViT-Base Exp 7** | **CPU (Intel i5-12450H)** | **249,55 ms** | **311,24 ms** | 327,33 MiB | **Lulus (4× lebih cepat dari batas)** |
 
-Bahkan saat dijalankan **tanpa GPU (CPU saja)**, ViT-Base hanya butuh **0,25 detik per foto** — masih jauh di bawah batas toleransi 2 detik untuk penggunaan interaktif di *loading ramp*.
+Bahkan saat dijalankan **tanpa GPU (CPU saja)**, ViT-Base hanya butuh **0,25 detik per foto** — masih jauh di bawah batas toleransi 1 detik untuk penggunaan interaktif di *loading ramp*.
 
 ---
 

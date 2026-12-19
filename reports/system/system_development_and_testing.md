@@ -12,6 +12,7 @@
 Aplikasi dirancang untuk membantu petugas sortasi (*grader*) di *loading ramp* Pabrik Kelapa Sawit (PKS) mengambil keputusan mutu Tandan Buah Segar (TBS) secara cepat, konsisten, dan dapat dipertanggungjawabkan dengan antarmuka operasional yang bersih dan responsif di desktop, tablet, maupun ponsel.
 
 ### Kebutuhan Fungsional
+
 - Menerima input citra TBS tunggal (`.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`) melalui unggah file baru maupun **galeri 12 foto uji interaktif** (`TBS-01` s/d `TBS-12` dari `test_clean.csv` yang belum pernah dipelajari model).
 - Memprediksi salah satu dari 5 kelas kematangan ordinal (`Mentah`, `Matang Sebagian`, `Matang Optimal`, `Lewat Matang`, `Busuk`) beserta tingkat keyakinan, distribusi penilaian 5 kelas, dan rekomendasi aksi operasional PKS (dampak OER/FFA).
 - Mendeteksi kualitas citra otomatis (*blur* berbasis *Variance of Laplacian*, pencahayaan, kontras, dan ukuran minimum) serta menandai tandan ke status **Verifikasi Manual** apabila tingkat keyakinan `< 80%` atau foto terdeteksi buram.
@@ -19,6 +20,7 @@ Aplikasi dirancang untuk membantu petugas sortasi (*grader*) di *loading ramp* P
 - Menyediakan tab **Panduan Mutu** berisi tabel kriteria 5 tingkat kematangan dan aturan pengaman sortasi, dengan rincian teknis model terlipat rapi di dalam expander **Detail Teknis Model**.
 
 ### Kebutuhan Non-Fungsional
+
 - **Kecepatan Inferensi:** Latensi prediksi tunggal di bawah 1.000 ms pada perangkat lokal (CPU tanpa ketergantungan GPU).
 - **Efisiensi Memori & Startup:** Berjalan stabil di laptop RAM 8 GB maupun Streamlit Cloud gratis dengan waktu muat awal di bawah 2 detik dan tanpa beban framework *training*.
 - **Responsivitas & Ketangguhan (*Error Handling*):** Tata letak adaptif untuk desktop (`1440×900`), tablet (`768×1024`), dan ponsel (`390×844`) tanpa *horizontal overflow*; menolak file kosong, file rusak, *decompression bomb*, atau non-gambar secara aman; menangani citra *grayscale*, `RGBA`, dan rasio non-persegi secara otomatis.
@@ -38,6 +40,7 @@ Arsitektur memisahkan mesin inferensi dari lapisan antarmuka agar kode mudah diu
 | `tests/test_inference.py` | Suite uji otomatis `pytest` (18 kasus uji) mencakup fungsional, guard kualitas/keyakinan, *error handling*, pemulihan cache parsial, performa, *robustness*, dan regresi HTML. | `pytest`, `Pillow`, `numpy` |
 
 Alur pemrosesan tiap citra berjalan dalam 5 tahap berurutan:
+
 1. **Validasi & Decode RGB:** Mengecek keberadaan/ukuran file (`> 0` byte, dimensi minimal `8x8` piksel), menangkap `DecompressionBombError`, memperbaiki orientasi EXIF, dan mengonversi ke 3 kanal RGB.
 2. **Inspeksi Kualitas Citra:** Menstandarkan skala ke `256x256` piksel untuk menghitung *Variance of Laplacian* (batas blur `< 250`, terkalibrasi dari persentil ke-95 kondisi `blur_r15` sebesar `82,8` vs data bersih median `16.763,9`), rerata kecerahan (`55–205`), dan standar deviasi kontras (`>= 25`).
 3. **Preprocessing ViT:** *Resize* bilinear ke `224x224` dan normalisasi piksel ke rentang `[-1, 1]` sesuai `ViTImageProcessor` pada pelatihan Exp 7.
@@ -59,6 +62,7 @@ Model hasil pelatihan diekspor ke format **ONNX** dan dikompresi dengan **Dynami
 | **ONNX INT8 (`vit_int8.onnx`) — Aktif** | **82,96 MiB** | **0,26 dtk** | **92,48% (664/718)** | **0,9325** | **47,32 ms** | **50,70 ms** |
 
 Hasil optimisasi menunjukkan peningkatan signifikan di seluruh metrik operasional:
+
 - **Ukuran model menyusut 74,7%** (dari 327,33 MiB menjadi 82,96 MiB, kompresi hampir 4 kali lipat).
 - **Akurasi uji tetap tinggi di 92,48%** (664 dari 718 benar, +0,14 poin persentase) dengan Macro F1 **0,9325**.
 - **Kecepatan inferensi CPU meningkat 5,3 kali lipat** (rerata 47,32 ms, p95 50,70 ms — jauh di bawah batas 1.000 ms) tanpa GPU maupun dependensi `torch`/`transformers` saat aplikasi berjalan.
@@ -104,10 +108,11 @@ Pengujian sistem dijalankan secara otomatis lewat `pytest` (`tests/test_inferenc
 | **Safety Guard & Quality** | Deteksi 2 sampel ambigu (`TBS-05` 55,7% & `TBS-09` 69,1%), simulasi blur (`GaussianBlur r=2,0`), citra gelap (`mean 20`), terlalu terang (`mean 240`), dan resolusi rendah (`64x64`). | **LULUS (3/3)** | Kedua sampel borderline dan citra blur (`sharpness 18,9 < 250`) memicu `needs_manual_review = True` dengan peringatan spesifik. |
 | **Error Handling & Resilience** | Input `0 byte`, byte rusak/bukan gambar, `DecompressionBombError`, path tidak ditemukan, dimensi terlalu kecil (`4x4`), direktori model hilang, pemulihan cache unduhan parsial, serta format `Grayscale PNG` & `RGBA WEBP` non-persegi. | **LULUS (5/5)** | Input tidak valid melempar `InvalidImageError` / `FileNotFoundError` secara terkontrol; `Grayscale` & `RGBA` non-persegi dikonversi aman ke RGB; cache parsial otomatis memicu unduhan ulang. |
 | **Performance Testing** | Latensi inferensi tunggal (target `< 1.000 ms`, rerata `< 500 ms`) & isolasi runtime bebas `torch`/`transformers`. | **LULUS (1/1)** | Rerata CPU 47,32 ms (p95 50,70 ms) pada 718 citra uji; `torch` dan `transformers` terverifikasi tidak berada di `sys.modules`. |
-| **Robustness Testing** | Perturbasi JPEG kualitas 30, penurunan kecerahan 70%, dan rotasi 15 derajat pada sampel `2FullyRipe`. | **LULUS (1/1)** | JPEG Q=30 (`90,7%`) dan gelap 70% (`92,4%`) mempertahankan kelas `2FullyRipe`; rotasi 15 derajat tetap stabil dalam batas ordinal `within-1` tanpa *crash*. |
+| **Robustness Testing** | Perturbasi JPEG kualitas 30, penurunan kecerahan 70%, dan rotasi 15 derajat pada sampel `2FullyRipe`. | **LULUS (1/1)** | JPEG Q=30 (`93,9%`) dan gelap 70% (`90,8%`) mempertahankan kelas `2FullyRipe`; rotasi 15 derajat tetap stabil dalam batas ordinal `within-1` tanpa *crash*. |
 | **UI Regression & Responsive E2E** | Audit indentasi HTML pada 10 renderer + uji klik langsung galeri (`TBS-05`, `TBS-02`, `TBS-09`), toggle blur, batch lot, expander teknis, dan cek desktop (`1440×900`), tablet (`768×1024`), ponsel (`390×844`). | **LULUS (1/1 + E2E)** | 0 blok kode HTML bocor, 0 error konsol, 0 *horizontal overflow*, grid 6×2 / 4×3 / 3×4 utuh dan label `TBS-01`–`TBS-12` tidak terpotong. |
 
 ### Catatan Bug Fixing Selama Pengembangan
+
 1. **Freeze Memori pada Cold Start Streamlit (PyTorch + CUDA):** Pemakaian *pagefile* 8,79 GB pada laptop RAM 8 GB diperbaiki dengan ekspor **ONNX Runtime INT8** (`82,96 MiB`) dan `fileWatcherType = "none"` di `.streamlit/config.toml` → beban RAM turun ke 225,9 MB.
 2. **Kebocoran Indentasi HTML di Parser Markdown Streamlit:** Baris template HTML berindentasi 4 spasi diperbaiki lewat `_clean_html()` dan dikunci dengan tes regresi `test_ui_html_renderers_have_no_markdown_code_indentation`.
 3. **Bug Uploader & Cache Unduhan Parsial:** Menambahkan counter key reset saat memilih sampel cepat/lot demo serta memanggil `_ensure_cloud_model()` tanpa syarat hanya `metadata.json`.
@@ -118,8 +123,10 @@ Pengujian sistem dijalankan secara otomatis lewat `pytest` (`tests/test_inferenc
 ## 6. Cara Menjalankan Sistem & Alur Demo Presentasi
 
 ### Menjalankan Aplikasi (Cloud atau Lokal)
+
 - **Cloud:** Buka `https://sawitgrade-qc.streamlit.app/` langsung di browser (tanpa instalasi lokal).
 - **Lokal:**
+
 ```powershell
 # 1. Jalankan pengujian otomatis (opsional, ~3 detik)
 .venv\Scripts\python.exe -m pytest -v tests/test_inference.py
@@ -129,6 +136,7 @@ Pengujian sistem dijalankan secara otomatis lewat `pytest` (`tests/test_inferenc
 ```
 
 ### Alur Live Demo 5 Langkah (Untuk Penilaian Akhir)
+
 1. **Sortasi Galeri 12 TBS:** Klik beberapa foto di galeri (`TBS-01`–`TBS-12`) pada tab **Sortasi Tunggal** untuk menunjukkan prediksi instan, distribusi kematangan, dan rekomendasi OER/FFA.
 2. **Uji Pengaman (`< 80%`):** Klik `TBS-05` (55,7%) atau `TBS-09` (69,1%) untuk menunjukkan peringatan **Verifikasi Manual** otomatis.
 3. **Uji Deteksi Blur:** Aktifkan *toggle* **Simulasi foto buram** untuk menunjukkan ketajaman turun di bawah batas 250 dan detail kualitas foto terbuka otomatis.
@@ -136,6 +144,7 @@ Pengujian sistem dijalankan secara otomatis lewat `pytest` (`tests/test_inferenc
 5. **Panduan Mutu & Detail Teknis:** Buka tab **Panduan Mutu**, lalu buka expander **Detail Teknis Model** bila dosen menanyakan arsitektur pipeline dan perbandingan akurasi model.
 
 ### Keterbatasan Sistem
+
 - Dirancang untuk citra **satu tandan TBS close-up**; belum mendukung deteksi multi-tandan di atas truk atau *conveyor belt* bergerak secara *real-time*.
 - Kondisi kamera sangat buram (*motion blur* berat) tetap menurunkan akurasi model sehingga mengandalkan peringatan deteksi blur dan pengambilan foto ulang.
 - Pengukuran mutu bersifat visual eksternal (warna eksokarp & tekstur *spikelet*), bukan pengukuran laboratorium kimiawi kadar OER/FFA.

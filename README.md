@@ -13,7 +13,7 @@ Dirancang sebagai alat bantu *quality grading* di *loading ramp* Pabrik Kelapa S
 - **Vision Transformer (`google/vit-base-patch16-224`) terkuantisasi ONNX INT8:** mencapai **akurasi uji 92,48%** (`664/718`) dan **Macro F1 0,9325** pada split uji resmi, dengan penyusutan ukuran model **74,7%** (`327,3 MiB → 82,96 MiB`).
 - **Runtime inferensi ringan:** `app/inference.py` berjalan murni di atas `onnxruntime`, `numpy`, `Pillow`, dan `scipy` **tanpa dependensi `torch` maupun `transformers` saat runtime**, menghasilkan latensi CPU rerata **47,3 ms/citra** (p95 `50,7 ms`) dan konsumsi RAM aktif ~226 MB.
 - **Pengaman keputusan operasional:**
-  - **Ambang keyakinan (`< 80%`):** menandai tandan meragukan untuk verifikasi manual petugas *grader*, meningkatkan akurasi sortasi otomatis ke **95,54%** pada 93,73% sampel uji.
+  - **Ambang keyakinan (`< 80%`):** menandai tandan meragukan untuk verifikasi manual petugas *grader*, meningkatkan akurasi sortasi otomatis ke **94,92%** pada 93,18% sampel uji (`95,54%` pada model PyTorch FP32).
   - **Inspeksi kualitas citra otomatis:** mendeteksi foto buram (*Laplacian variance* ternormalisasi resolusi), pencahayaan terlalu gelap/terang, dan kontras rendah sebelum klasifikasi.
 - **Galeri interaktif 12 foto uji & Sortasi Batch:** klik langsung salah satu dari 12 contoh foto (`TBS-01`–`TBS-12` dari `test_clean.csv`) untuk penilaian instan, atau proses banyak foto sekaligus menjadi rekap komposisi lot dengan unduhan `.csv`.
 - **Unduhan bobot cloud otomatis:** bobot ONNX INT8 di-host di [Hugging Face Hub (`AkmalGoldi/sawitgrade-vit-onnx`)](https://huggingface.co/AkmalGoldi/sawitgrade-vit-onnx) dan otomatis diunduh saat aplikasi dijalankan pertama kali tanpa file model lokal.
@@ -119,4 +119,4 @@ Suite pengujian (`18` kasus uji, ~2,5 detik) memverifikasi inferensi 5 kelas pad
 
 ## Penulis
 
-**Akmal Goldi Bazarghan**
+Akmal Goldi Bazarghan

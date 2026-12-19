@@ -82,10 +82,11 @@ Nilai Test Accuracy pada data uji bersih bebas *near-duplicate* (705 citra) pers
 | **Macro Average** | **718** | 86,7% → **94,0%** | 86,0% → **92,3%** | 0,8629 → **0,9298** | **+0,0669** |
 
 Temuan kunci dari pola kesalahan:
+
 - **Seluruh 5 kelas meningkat tajam:** Total kesalahan turun nyaris separuh, dari 105 citra (MobileNetV2 6B) menjadi hanya **55 citra**.
 - **Nol *false positive* buah mentah (`0Immature`):** Precision 100% (106 dari 106 prediksi `0Immature` benar-benar mentah). Hanya 7 tandan mentah yang bergeser ke `1PartiallyRipe` dan 2 ke `2FullyRipe`.
 - **Terobosan pada kelas minoritas `4Decayed`:** Sebanyak **62 dari 63 tandan busuk (98,4%)** berhasil dikenali; hanya 1 citra yang meleset ke kelas tetangga `3OverRipe`. Risiko tandan busuk lolos ke pengolahan pabrik dan menaikkan FFA turun drastis.
-- **Penyempitan kesalahan pasangan sulit `1PartiallyRipe` ↔ `2FullyRipe`:** Total pertukaran antar dua kelas ini tinggal **23 kasus** (17 tandan `2FullyRipe` terbaca `1PartiallyRipe`, dan 6 sebaliknya), turun jauh dari 50 kasus di MobileNetV2 6B dan 73 kasus di Dropout 0,5.
+- **Penyempitan kesalahan pasangan sulit `1PartiallyRipe` ↔ `2FullyRipe`:** Total pertukaran dua arah antar dua kelas ini tinggal **23 kasus** (17 tandan `2FullyRipe` terbaca `1PartiallyRipe`, dan 6 sebaliknya), turun jauh dari 50 kasus di MobileNetV2 6B dan 111 kasus (73+38) di Dropout 0,5.
 - **Nol kesalahan lompat ekstrem:** Tidak ada satu pun tandan `0Immature` yang salah ditebak `3OverRipe`/`4Decayed`, maupun tandan `4Decayed` yang ditebak `0Immature`/`1PartiallyRipe`/`2FullyRipe`.
 
 ---
@@ -116,6 +117,7 @@ Temuan kunci dari pola kesalahan:
 *Gambar 4 — Empat contoh prediksi tepat dengan keyakinan >98% (atas, hijau) dan empat contoh kesalahan tersisa (bawah, merah) pada Test Resmi.*
 
 Prediksi benar mencakup kondisi latar beragam (rumput, aspal, tanah) dengan *confidence* 98,7% hingga 100,0%. Sementara itu, kesalahan tersisa terkonsentrasi pada kasus batas biologis yang memang sulit bahkan bagi *grader* manusia:
+
 - Buah `2FullyRipe` dengan bagian eksokarp masih gelap/bayangan yang dinilai `1PartiallyRipe` dengan *confidence* moderat (61,5%).
 - Tandan `3OverRipe` yang seluruh brondolannya sudah rontok dan mengering sehingga secara tekstur tampak hampir identik dengan `4Decayed`, maupun sebaliknya.
 
