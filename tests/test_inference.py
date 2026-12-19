@@ -58,11 +58,13 @@ def test_functional_five_classes_unseen_samples(
 
 
 def test_borderline_sample_triggers_manual_review_guard(classifier: RipenessClassifier) -> None:
-    borderline = next(s for s in SAMPLES if s["role"] == "borderline")
-    res = classifier.predict(SAMPLE_DIR / borderline["file"], conf_threshold=DEFAULT_CONF_THRESHOLD)
-    assert res["confidence"] < DEFAULT_CONF_THRESHOLD
-    assert res["needs_manual_review"] is True
-    assert any("di bawah ambang" in r for r in res["review_reasons"])
+    borderlines = [s for s in SAMPLES if s["role"] == "borderline"]
+    assert len(borderlines) == 2
+    for borderline in borderlines:
+        res = classifier.predict(SAMPLE_DIR / borderline["file"], conf_threshold=DEFAULT_CONF_THRESHOLD)
+        assert res["confidence"] < DEFAULT_CONF_THRESHOLD
+        assert res["needs_manual_review"] is True
+        assert any("di bawah batas" in r for r in res["review_reasons"])
 
 
 def test_blur_detection_flags_manual_review(classifier: RipenessClassifier) -> None:
@@ -194,9 +196,12 @@ def test_ui_html_renderers_have_no_markdown_code_indentation(classifier: Ripenes
         _clean_html,
         render_batch_kpi_strip,
         render_decision_panel,
+        render_gallery_card,
         render_kpi_strip,
         render_probability_bars,
         render_quality_details,
+        render_quality_guide_table,
+        render_stage_image,
         render_topbar,
     )
 
@@ -205,12 +210,15 @@ def test_ui_html_renderers_have_no_markdown_code_indentation(classifier: Ripenes
     summary = summarize_batch([res])
     blocks = [
         _clean_html(CUSTOM_CSS),
-        render_topbar(classifier.device_label),
-        render_decision_panel(res, sample["orig_filename"]),
+        render_topbar(),
+        render_stage_image("data:image/jpeg;base64,AA==", sample["code"], 256, 256),
+        render_gallery_card("data:image/jpeg;base64,AA==", sample["code"], True),
+        render_decision_panel(res, sample["code"]),
         render_kpi_strip(res),
         render_probability_bars(res),
         render_quality_details(res),
         render_batch_kpi_strip(summary),
+        render_quality_guide_table(),
     ]
     for block in blocks:
         for line in block.splitlines():

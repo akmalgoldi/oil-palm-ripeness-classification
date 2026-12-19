@@ -7,40 +7,55 @@ from app.inference import CLASS_METADATA, CLASSES
 
 CUSTOM_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
 
 :root {
-    --ground: #F6F7F5;
+    --ground: #F5F6F3;
     --surface: #FFFFFF;
-    --raised: #F2F4F0;
-    --border: #E4E6E1;
-    --rule: #ECEEE9;
-    --control: #CFD4CC;
-    --ink: #141714;
+    --raised: #EFF1EC;
+    --border: #E2E5DE;
+    --rule: #ECEEE8;
+    --control: #CBD0C7;
+    --ink: #141815;
     --muted: #525852;
     --accent: #1B5E3A;
+    --accent-soft: #E6F4EC;
+    --accent-bd: #B8DFC8;
     --pos-bg: #E6F4EC; --pos-ink: #114228; --pos-bd: #B8DFC8;
-    --warn-bg: #FFFBEB; --warn-ink: #854D0E; --warn-bd: #FDE68A;
-    --neg-bg: #FEF2F2; --neg-ink: #991B1B; --neg-bd: #FECACA;
+    --warn-bg: #FFF8E6; --warn-ink: #854D0E; --warn-bd: #F3D999;
+    --neg-bg: #FEF2F2; --neg-ink: #991B1B; --neg-bd: #F5C2C2;
+    --radius-card: 10px;
+    --radius-sm: 7px;
 }
 
 html, body, [class*="css"], .stApp {
     font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     color: var(--ink);
     background-color: var(--ground);
+    -webkit-font-smoothing: antialiased;
 }
 
-#MainMenu, footer, [data-testid="stToolbar"] { visibility: hidden; height: 0; }
-header[data-testid="stHeader"] { background: transparent; height: 0.5rem; }
+#MainMenu, footer, [data-testid="stDecoration"], [data-testid="stStatusWidget"], [data-testid="stAppDeployButton"] {
+    visibility: hidden;
+    height: 0;
+    display: none !important;
+}
+header[data-testid="stHeader"] {
+    background: transparent;
+}
+[data-testid="stToolbarActions"] {
+    display: none !important;
+}
 
 .block-container {
-    max-width: 1120px;
-    padding-top: 1rem !important;
-    padding-bottom: 2rem !important;
-    padding-left: 1.75rem !important;
-    padding-right: 1.75rem !important;
+    max-width: 1180px;
+    padding-top: 0.85rem !important;
+    padding-bottom: 2.25rem !important;
+    padding-left: 1.5rem !important;
+    padding-right: 1.5rem !important;
 }
 
+/* Sidebar */
 section[data-testid="stSidebar"] {
     background-color: var(--surface) !important;
     border-right: 1px solid var(--border);
@@ -51,37 +66,45 @@ section[data-testid="stSidebar"] .block-container {
     padding-right: 1.1rem !important;
 }
 
+/* Top navigation tabs */
 .stTabs [data-baseweb="tab-list"] {
-    gap: 1.5rem;
+    gap: 1.65rem;
     border-bottom: 1px solid var(--border);
-    margin-bottom: 1.1rem;
+    margin-bottom: 1.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
 }
+.stTabs [data-baseweb="tab-list"]::-webkit-scrollbar { display: none; }
 .stTabs [data-baseweb="tab"] {
-    height: 2.4rem;
-    padding: 0 0.15rem;
-    font-size: 0.9rem;
+    height: 2.5rem;
+    padding: 0 0.1rem;
+    font-size: 0.92rem;
     font-weight: 500;
     color: var(--muted);
     background: transparent !important;
+    white-space: nowrap;
 }
 .stTabs [aria-selected="true"] {
     color: var(--ink) !important;
     font-weight: 600 !important;
-    border-bottom: 2px solid var(--ink) !important;
 }
-.stTabs [data-baseweb="tab-highlight"] { background-color: var(--ink) !important; }
+.stTabs [data-baseweb="tab-highlight"] {
+    background-color: var(--accent) !important;
+    height: 2px !important;
+}
 
+/* Buttons */
 .stButton > button {
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--control);
     background: var(--surface);
     color: var(--ink);
-    font-size: 0.82rem;
+    font-size: 0.85rem;
     font-weight: 500;
-    min-height: 2.1rem;
-    padding: 0.25rem 0.6rem;
+    min-height: 2.35rem;
+    padding: 0.35rem 0.85rem;
     box-shadow: none !important;
-    transition: background-color 120ms ease, border-color 120ms ease;
+    transition: background-color 140ms ease, border-color 140ms ease;
 }
 .stButton > button:hover {
     background: var(--raised);
@@ -93,103 +116,187 @@ section[data-testid="stSidebar"] .block-container {
     border-color: var(--ink) !important;
     color: #FFFFFF !important;
 }
-.stButton > button[kind="primary"]:hover { background: #272B27 !important; }
+.stButton > button[kind="primary"]:hover {
+    background: #272D28 !important;
+}
 
+/* File uploader */
 [data-testid="stFileUploader"] section {
     background: var(--surface);
     border: 1px dashed var(--control);
-    border-radius: 8px;
-    padding: 0.7rem 0.9rem;
+    border-radius: var(--radius-sm);
+    padding: 0.65rem 0.85rem;
 }
-[data-testid="stImage"] img {
-    max-height: 300px;
-    object-fit: contain;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--surface);
+[data-testid="stFileUploader"] section:hover {
+    border-color: var(--accent);
 }
 
+/* Expander */
+[data-testid="stExpander"] {
+    background: var(--surface);
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius-card) !important;
+    overflow: hidden;
+}
+[data-testid="stExpander"] summary {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+/* Top bar */
 .sg-topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0 0 0.8rem 0;
+    padding: 0 0 0.9rem 0;
     margin-bottom: 0.35rem;
-    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
 }
 .sg-brand {
     display: flex;
     align-items: center;
-    gap: 0.7rem;
+    gap: 0.78rem;
 }
 .sg-topbar h1.sg-title {
-    font-size: 1.35rem !important;
+    font-size: 1.42rem !important;
     font-weight: 600 !important;
-    letter-spacing: -0.015em !important;
-    line-height: 1.2 !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.18 !important;
     color: var(--ink) !important;
     margin: 0 !important;
     padding: 0 !important;
 }
 .sg-sub {
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     color: var(--muted);
-    margin: 0.12rem 0 0 0 !important;
+    margin: 0.14rem 0 0 0 !important;
     line-height: 1.3;
 }
-.sg-mono {
-    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
-    font-variant-numeric: tabular-nums;
+.sg-ready-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.32rem 0.72rem;
+    border-radius: 999px;
+    background: var(--pos-bg);
+    border: 1px solid var(--pos-bd);
+    color: var(--pos-ink);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.sg-ready-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
 }
 
+/* Panels & section titles */
 .sg-panel {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 1.05rem 1.2rem;
+    border-radius: var(--radius-card);
+    padding: 1.1rem 1.25rem;
     margin-bottom: 0.85rem;
 }
 .sg-panel-title {
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 600;
     color: var(--muted);
     margin: 0 0 0.55rem 0;
 }
+.sg-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 1.35rem 0 0.65rem 0;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+}
+.sg-section-title {
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 0;
+}
+.sg-section-note {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin: 0;
+}
 
+/* Zone 1 active photo frame */
+.sg-stage {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    margin-bottom: 0.8rem;
+}
+.sg-stage-media {
+    background: var(--raised);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.65rem;
+    min-height: 240px;
+}
+.sg-stage-media img {
+    display: block;
+    width: 100%;
+    max-height: 295px;
+    object-fit: contain;
+    border-radius: 6px;
+}
+.sg-stage-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6rem 0.9rem;
+    border-top: 1px solid var(--rule);
+    background: var(--surface);
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+.sg-stage-code {
+    font-weight: 600;
+    color: var(--ink);
+}
+
+/* Decision card */
 .sg-decision-row {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 0.8rem;
+    gap: 0.6rem 0.8rem;
     flex-wrap: wrap;
 }
 .sg-grade-name {
-    font-size: 1.5rem;
+    font-size: 1.65rem;
     font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+    letter-spacing: -0.025em;
+    line-height: 1.18;
     color: var(--ink);
     margin: 0;
 }
-.sg-grade-code {
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 0.8rem;
-    color: var(--muted);
-    margin-top: 0.2rem;
-}
 .sg-impact {
-    font-size: 0.86rem;
+    font-size: 0.88rem;
     color: var(--muted);
-    margin: 0.55rem 0 0 0;
-    line-height: 1.45;
+    margin: 0.65rem 0 0 0;
+    line-height: 1.48;
 }
-
 .sg-pill {
     display: inline-block;
-    padding: 0.22rem 0.62rem;
-    border-radius: 4px;
-    font-size: 0.78rem;
+    padding: 0.28rem 0.68rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
     font-weight: 600;
     border: 1px solid transparent;
     white-space: nowrap;
@@ -199,68 +306,70 @@ section[data-testid="stSidebar"] .block-container {
 .sg-pill-negative { background: var(--neg-bg); color: var(--neg-ink); border-color: var(--neg-bd); }
 
 .sg-notice {
-    margin-top: 0.75rem;
-    padding: 0.65rem 0.8rem;
-    border-radius: 6px;
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.88rem;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--warn-bd);
     background: var(--warn-bg);
     color: var(--warn-ink);
-    font-size: 0.83rem;
+    font-size: 0.84rem;
     line-height: 1.45;
 }
-.sg-notice strong { display: block; margin-bottom: 0.12rem; font-weight: 600; }
+.sg-notice strong { display: block; margin-bottom: 0.14rem; font-weight: 600; }
 
+/* Divided KPI strip */
 .sg-kpi-strip {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-card);
     background: var(--surface);
     margin-bottom: 0.85rem;
     overflow: hidden;
 }
 .sg-kpi-strip-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .sg-kpi-cell {
-    padding: 0.8rem 1rem;
+    padding: 0.85rem 1.05rem;
     border-right: 1px solid var(--rule);
 }
 .sg-kpi-cell:last-child { border-right: none; }
 .sg-kpi-label {
-    font-size: 0.75rem;
+    font-size: 0.76rem;
     color: var(--muted);
-    margin-bottom: 0.2rem;
+    margin-bottom: 0.22rem;
 }
 .sg-kpi-val {
-    font-size: 1.28rem;
+    font-size: 1.32rem;
     font-weight: 600;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
 }
 .sg-kpi-val .sg-unit {
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     font-weight: 400;
     color: var(--muted);
-    margin-left: 0.15rem;
+    margin-left: 0.14rem;
 }
 .sg-kpi-sub {
-    font-size: 0.73rem;
+    font-size: 0.74rem;
     color: var(--muted);
-    margin-top: 0.18rem;
+    margin-top: 0.2rem;
     font-variant-numeric: tabular-nums;
 }
 
+/* Probability & composition bars */
 .sg-bar-row {
     display: grid;
-    grid-template-columns: 150px 1fr minmax(68px, auto);
+    grid-template-columns: 148px minmax(0, 1fr) minmax(68px, auto);
     align-items: center;
-    gap: 0.65rem;
-    padding: 0.42rem 0;
+    gap: 0.7rem;
+    padding: 0.44rem 0;
     border-bottom: 1px solid var(--rule);
 }
 .sg-bar-row:last-child { border-bottom: none; }
 .sg-bar-name {
-    font-size: 0.83rem;
+    font-size: 0.85rem;
     color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
@@ -270,67 +379,247 @@ section[data-testid="stSidebar"] .block-container {
 .sg-bar-track {
     height: 8px;
     background: var(--raised);
-    border-radius: 3px;
+    border-radius: 4px;
     overflow: hidden;
 }
 .sg-bar-fill {
     height: 100%;
     background: #C7CDC4;
-    border-radius: 3px;
+    border-radius: 4px;
+    transition: width 220ms ease;
 }
 .sg-bar-fill.is-top { background: var(--accent); }
 .sg-bar-fill.is-top-warning { background: #B45309; }
 .sg-bar-fill.is-top-negative { background: #B91C1C; }
 .sg-bar-num {
     text-align: right;
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 0.8rem;
+    font-size: 0.83rem;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 .sg-bar-num.is-top { color: var(--ink); font-weight: 600; }
 
+/* Key-value rows */
 .sg-kv-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0.38rem 0;
+    gap: 0.75rem;
+    padding: 0.44rem 0;
     border-bottom: 1px solid var(--rule);
-    font-size: 0.82rem;
+    font-size: 0.84rem;
 }
 .sg-kv-row:last-child { border-bottom: none; }
 .sg-kv-k { color: var(--muted); }
 .sg-kv-v {
-    font-family: "IBM Plex Mono", monospace;
     font-variant-numeric: tabular-nums;
     color: var(--ink);
     font-weight: 500;
 }
 
+/* Responsive clickable 12-photo gallery grid (targets Streamlit's stVerticalBlock directly) */
+.st-key-sg_gallery_grid {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 0.7rem !important;
+    width: 100% !important;
+}
+.st-key-sg_gallery_grid > * {
+    min-width: 0 !important;
+    width: 100% !important;
+}
+[class*="st-key-gal_card_"] {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    transition: border-color 140ms ease, background-color 140ms ease;
+}
+[class*="st-key-gal_card_"]:hover {
+    border-color: var(--accent);
+}
+[class*="st-key-gal_card_"]:has(button:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+[class*="st-key-gal_card_"]:has(.sg-gal-img-wrap.is-active) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+/* Keep intermediate wrappers static and reset Streamlit's -1rem markdown offset */
+[class*="st-key-gal_card_"] [data-testid="stElementContainer"],
+[class*="st-key-gal_card_"] [data-testid="stMarkdown"],
+[class*="st-key-gal_card_"] [data-testid="stMarkdownContainer"],
+[class*="st-key-gal_card_"] .stButton,
+[class*="st-key-gal_card_"] .stButton > div,
+[class*="st-key-gal_card_"] [data-testid="stLayoutWrapper"] {
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    flex: 0 0 auto !important;
+}
+[class*="st-key-gal_card_"] [data-testid="stMarkdownContainer"] {
+    display: block !important;
+    line-height: 0 !important;
+    margin-bottom: 0 !important;
+}
+[class*="st-key-gal_card_"] .stButton > button {
+    position: static !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-height: 2.25rem !important;
+    height: 2.25rem !important;
+    padding: 0 0.5rem !important;
+    border: none !important;
+    border-top: 1px solid var(--rule) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--muted) !important;
+    font-size: 0.8rem !important;
+    font-weight: 500 !important;
+    line-height: 1.2 !important;
+    font-variant-numeric: tabular-nums !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+}
+[class*="st-key-gal_card_"] .stButton > button p {
+    margin: 0 !important;
+    line-height: 1.2 !important;
+}
+[class*="st-key-gal_card_"] .stButton > button:hover {
+    background: transparent !important;
+    color: var(--ink) !important;
+}
+[class*="st-key-gal_card_"]:has(.sg-gal-img-wrap.is-active) .stButton > button {
+    color: var(--pos-ink) !important;
+    font-weight: 600 !important;
+}
+[class*="st-key-gal_card_"] .stButton > button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+}
+.sg-gal-img-wrap {
+    position: relative;
+    z-index: 1;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    overflow: hidden;
+    background: var(--raised);
+    line-height: 0;
+}
+.sg-gal-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 180ms ease;
+}
+[class*="st-key-gal_card_"]:hover .sg-gal-img-wrap img {
+    transform: scale(1.04);
+}
+.sg-gal-active-dot {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #FFFFFF;
+}
+
+/* Guide cards & table (Tab 3: Panduan Mutu) */
+.sg-guide-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+.sg-guide-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    padding: 0.95rem 1.05rem;
+}
+.sg-guide-card-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 0 0 0.28rem 0;
+}
+.sg-guide-card-desc {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.45;
+    margin: 0;
+}
+.sg-table-wrap {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    margin-bottom: 1rem;
+}
+.sg-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+.sg-table th {
+    text-align: left;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 0.7rem 0.95rem;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+.sg-table td {
+    padding: 0.72rem 0.95rem;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+    color: var(--ink);
+}
+.sg-table tr:last-child td { border-bottom: none; }
+.sg-table .sg-td-muted { color: var(--muted); }
+
+/* Technical pipeline (inside collapsed expander only) */
 .sg-pipe {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0.6rem;
-    margin: 0.65rem 0 0.25rem 0;
+    margin: 0.5rem 0 0.85rem 0;
 }
 .sg-pipe-step {
     background: var(--ground);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 0.75rem 0.8rem;
+    border-radius: var(--radius-sm);
+    padding: 0.72rem 0.8rem;
 }
 .sg-pipe-num {
-    font-family: "IBM Plex Mono", monospace;
     font-size: 0.72rem;
     color: var(--accent);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
 }
 .sg-pipe-title {
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     font-weight: 600;
     color: var(--ink);
-    margin: 0.18rem 0 0.22rem 0;
+    margin: 0.16rem 0 0.2rem 0;
 }
 .sg-pipe-desc {
     font-size: 0.76rem;
@@ -338,20 +627,91 @@ section[data-testid="stSidebar"] .block-container {
     line-height: 1.4;
 }
 
-@media (max-width: 900px) {
-    .sg-kpi-strip, .sg-kpi-strip-4, .sg-pipe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Tablet breakpoint (<= 1024px) */
+@media (max-width: 1024px) {
+    header[data-testid="stHeader"] {
+        background: var(--ground) !important;
+        border-bottom: 1px solid var(--border);
+        height: 2.75rem !important;
+    }
+    .block-container {
+        padding-top: 3.35rem !important;
+    }
+    .st-key-sg_gallery_grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+    .sg-kpi-strip-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sg-kpi-strip-4 .sg-kpi-cell:nth-child(2) { border-right: none; }
+    .sg-kpi-strip-4 .sg-kpi-cell:nth-child(-n+2) { border-bottom: 1px solid var(--rule); }
+    .sg-pipe {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sg-guide-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Mobile breakpoint (<= 640px) */
+@media (max-width: 640px) {
+    .block-container {
+        padding-top: 3.35rem !important;
+        padding-left: 0.9rem !important;
+        padding-right: 0.9rem !important;
+    }
+    .sg-topbar h1.sg-title {
+        font-size: 1.24rem !important;
+    }
+    .sg-grade-name {
+        font-size: 1.38rem;
+    }
+    .sg-stage-media {
+        min-height: 220px;
+        padding: 0.5rem;
+    }
+    .sg-stage-media img {
+        max-height: 260px;
+    }
+    .st-key-sg_gallery_grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 0.5rem !important;
+    }
+    .sg-kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sg-kpi-strip .sg-kpi-cell:nth-child(2) { border-right: none; }
+    .sg-kpi-strip .sg-kpi-cell:nth-child(-n+2) { border-bottom: 1px solid var(--rule); }
+    .sg-kpi-strip:not(.sg-kpi-strip-4) .sg-kpi-cell:last-child {
+        grid-column: 1 / -1;
+        border-right: none;
+    }
+    .sg-bar-row {
+        grid-template-columns: 120px minmax(0, 1fr) minmax(56px, auto);
+        gap: 0.5rem;
+    }
+    .sg-pipe {
+        grid-template-columns: 1fr;
+    }
+    .sg-panel {
+        padding: 0.9rem 1rem;
+    }
+    .sg-section-head {
+        margin-top: 1rem;
+        padding-top: 0.9rem;
+    }
 }
 </style>
 """
 
 LOGO_SVG = """
-<svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="SawitGrade QC">
-  <rect x="1" y="1" width="30" height="30" rx="6" fill="#E6F4EC" stroke="#B8DFC8" stroke-width="1.2"/>
-  <path d="M16 6.5C11.8 9.2 9.5 13.3 9.5 17.5C9.5 21.4 12.4 24.5 16 24.5C19.6 24.5 22.5 21.4 22.5 17.5C22.5 13.3 20.2 9.2 16 6.5Z" stroke="#1B5E3A" stroke-width="1.75"/>
-  <circle cx="16" cy="14.2" r="1.5" fill="#1B5E3A"/>
-  <circle cx="13.2" cy="17.8" r="1.5" fill="#1B5E3A"/>
-  <circle cx="18.8" cy="17.8" r="1.5" fill="#1B5E3A"/>
-  <circle cx="16" cy="20.8" r="1.5" fill="#1B5E3A"/>
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="SawitGrade QC">
+<rect x="1" y="1" width="30" height="30" rx="7" fill="#E6F4EC" stroke="#B8DFC8" stroke-width="1.2"/>
+<path d="M16 6.2C11.6 9.1 9.2 13.4 9.2 17.6C9.2 21.6 12.2 24.8 16 24.8C19.8 24.8 22.8 21.6 22.8 17.6C22.8 13.4 20.4 9.1 16 6.2Z" stroke="#1B5E3A" stroke-width="1.75"/>
+<circle cx="16" cy="14" r="1.6" fill="#1B5E3A"/>
+<circle cx="13.1" cy="17.8" r="1.6" fill="#1B5E3A"/>
+<circle cx="18.9" cy="17.8" r="1.6" fill="#1B5E3A"/>
+<circle cx="16" cy="21" r="1.6" fill="#1B5E3A"/>
 </svg>
 """
 
@@ -367,7 +727,7 @@ def _clean_html(markup: str) -> str:
     return "\n".join(line.lstrip() for line in markup.strip().splitlines())
 
 
-def render_topbar(device_label: str) -> str:
+def render_topbar() -> str:
     return _clean_html(
         f"""
         <div class="sg-topbar">
@@ -375,9 +735,39 @@ def render_topbar(device_label: str) -> str:
             {LOGO_SVG}
             <div>
               <h1 class="sg-title">SawitGrade QC</h1>
-              <p class="sg-sub">Klasifikasi Kematangan TBS Kelapa Sawit · {escape(device_label)}</p>
+              <p class="sg-sub">Stasiun Sortasi Mutu Tandan Buah Segar</p>
             </div>
           </div>
+          <div class="sg-ready-pill"><span class="sg-ready-dot"></span>Siap Digunakan</div>
+        </div>
+        """
+    )
+
+
+def render_stage_image(data_uri: str, label: str, width: int, height: int) -> str:
+    return _clean_html(
+        f"""
+        <div class="sg-stage">
+          <div class="sg-stage-media">
+            <img src="{data_uri}" alt="Foto TBS {escape(label)}"/>
+          </div>
+          <div class="sg-stage-bar">
+            <span class="sg-stage-code">{escape(label)}</span>
+            <span>{width} × {height} px</span>
+          </div>
+        </div>
+        """
+    )
+
+
+def render_gallery_card(data_uri: str, code: str, is_active: bool) -> str:
+    active_cls = " is-active" if is_active else ""
+    dot_html = '<span class="sg-gal-active-dot" aria-hidden="true"></span>' if is_active else ""
+    return _clean_html(
+        f"""
+        <div class="sg-gal-img-wrap{active_cls}">
+          <img src="{data_uri}" alt="Contoh foto {escape(code)}"/>
+          {dot_html}
         </div>
         """
     )
@@ -386,7 +776,7 @@ def render_topbar(device_label: str) -> str:
 def render_decision_panel(result: dict[str, Any], source_name: str) -> str:
     tone = result["tone"]
     if result["needs_manual_review"]:
-        decision_badge = '<span class="sg-pill sg-pill-warning">Review Manual Grader</span>'
+        decision_badge = '<span class="sg-pill sg-pill-warning">Verifikasi Manual</span>'
     else:
         decision_badge = f'<span class="sg-pill sg-pill-{tone}">{escape(result["action"])}</span>'
 
@@ -395,20 +785,17 @@ def render_decision_panel(result: dict[str, Any], source_name: str) -> str:
         reasons = " ".join(escape(r) for r in result["review_reasons"])
         notice_html = f"""
         <div class="sg-notice">
-          <strong>Perlu verifikasi manual petugas grading</strong>
-          {reasons} Rekomendasi indikatif model: {escape(result["action"])}.
+          <strong>Perlu verifikasi petugas sortasi</strong>
+          {reasons} Rekomendasi sementara: {escape(result["action"])}.
         </div>
         """
 
     return _clean_html(
         f"""
         <div class="sg-panel">
-          <div class="sg-panel-title">Hasil Klasifikasi · <span class="sg-mono">{escape(source_name)}</span></div>
+          <div class="sg-panel-title">Hasil Penilaian · {escape(source_name)}</div>
           <div class="sg-decision-row">
-            <div>
-              <div class="sg-grade-name">{escape(result["label_id"])}</div>
-              <div class="sg-grade-code">{escape(result["class_name"])}</div>
-            </div>
+            <div class="sg-grade-name">{escape(result["label_id"])}</div>
             <div>{decision_badge}</div>
           </div>
           <p class="sg-impact">{escape(result["impact"])}</p>
@@ -422,27 +809,27 @@ def render_kpi_strip(result: dict[str, Any]) -> str:
     q = result["quality"]
     conf_pct = _fmt_num(result["confidence"] * 100.0, 1)
     lat_txt = _fmt_num(result["latency_ms"], 1)
-    thresh_txt = f"Ambang otomatis {result['conf_threshold'] * 100:.0f}%"
+    thresh_txt = f"Batas otomatis {result['conf_threshold'] * 100:.0f}%"
     q_val = "Buram" if q.is_blurry else q.status
-    q_sub = f"{q.width} × {q.height} px"
+    q_sub = "Perlu foto ulang" if q.is_blurry else ("Siap dinilai" if not q.warnings else "Perlu diperhatikan")
 
     return _clean_html(
         f"""
         <div class="sg-kpi-strip">
           <div class="sg-kpi-cell">
-            <div class="sg-kpi-label">Confidence</div>
+            <div class="sg-kpi-label">Tingkat Keyakinan</div>
             <div class="sg-kpi-val">{conf_pct}<span class="sg-unit">%</span></div>
             <div class="sg-kpi-sub">{thresh_txt}</div>
           </div>
           <div class="sg-kpi-cell">
             <div class="sg-kpi-label">Kualitas Foto</div>
             <div class="sg-kpi-val">{escape(q_val)}</div>
-            <div class="sg-kpi-sub">{q_sub}</div>
+            <div class="sg-kpi-sub">{escape(q_sub)}</div>
           </div>
           <div class="sg-kpi-cell">
             <div class="sg-kpi-label">Waktu Proses</div>
             <div class="sg-kpi-val">{lat_txt}<span class="sg-unit">ms</span></div>
-            <div class="sg-kpi-sub">Target &lt; 1.000 ms</div>
+            <div class="sg-kpi-sub">Di bawah 1 detik</div>
           </div>
         </div>
         """
@@ -450,7 +837,6 @@ def render_kpi_strip(result: dict[str, Any]) -> str:
 
 
 def render_probability_bars(result: dict[str, Any]) -> str:
-    """Single clean ordinal bar list (0 Mentah -> 4 Busuk) combining stage order and probabilities."""
     rows = []
     for cls in CLASSES:
         prob = result["probabilities"][cls]
@@ -460,7 +846,7 @@ def render_probability_bars(result: dict[str, Any]) -> str:
         fill_cls = f" is-top is-top-{tone}" if is_top else ""
         pct = prob * 100.0
         width = max(pct, 0.8 if pct > 0 else 0.0)
-        lbl = f"{CLASS_METADATA[cls]['index']} · {CLASS_METADATA[cls]['label_id']}"
+        lbl = CLASS_METADATA[cls]["label_id"]
         rows.append(
             f"""
             <div class="sg-bar-row">
@@ -473,7 +859,7 @@ def render_probability_bars(result: dict[str, Any]) -> str:
     return _clean_html(
         f"""
         <div class="sg-panel">
-          <div class="sg-panel-title">Probabilitas 5 Tingkat Kematangan (0 Mentah → 4 Busuk)</div>
+          <div class="sg-panel-title">Distribusi Penilaian Kematangan</div>
           {"".join(rows)}
         </div>
         """
@@ -481,19 +867,24 @@ def render_probability_bars(result: dict[str, Any]) -> str:
 
 
 def render_quality_details(result: dict[str, Any]) -> str:
-    """Compact key-value quality table rendered inside an optional expander."""
     q = result["quality"]
+    sharp_lbl = "Kurang (buram)" if q.is_blurry else "Tajam"
+    bright_lbl = "Terlalu gelap" if q.is_dark else ("Terlalu silau" if q.is_overexposed else "Cukup")
+    contrast_lbl = "Rendah" if q.is_low_contrast else "Baik"
+    res_lbl = f"{q.width} × {q.height} px" + (" (kecil)" if q.is_low_res else "")
+
     warn_html = ""
     if q.warnings:
         warn_items = "".join(f"<li>{escape(w)}</li>" for w in q.warnings)
-        warn_html = f'<ul style="margin:0.5rem 0 0 1.1rem;padding:0;font-size:0.8rem;color:#854D0E;">{warn_items}</ul>'
+        warn_html = f'<ul style="margin:0.55rem 0 0 1.1rem;padding:0;font-size:0.82rem;color:#854D0E;">{warn_items}</ul>'
+
     return _clean_html(
         f"""
         <div>
-          <div class="sg-kv-row"><span class="sg-kv-k">Dimensi Asli</span><span class="sg-kv-v">{q.width} × {q.height} px</span></div>
-          <div class="sg-kv-row"><span class="sg-kv-k">Ketajaman (Laplacian Var)</span><span class="sg-kv-v">{_fmt_num(q.sharpness, 1)}</span></div>
-          <div class="sg-kv-row"><span class="sg-kv-k">Rerata Kecerahan</span><span class="sg-kv-v">{_fmt_num(q.brightness, 1)} / 255</span></div>
-          <div class="sg-kv-row"><span class="sg-kv-k">Kontras (Std Piksel)</span><span class="sg-kv-v">{_fmt_num(q.contrast, 1)}</span></div>
+          <div class="sg-kv-row"><span class="sg-kv-k">Ketajaman Foto</span><span class="sg-kv-v">{escape(sharp_lbl)} ({_fmt_num(q.sharpness, 0)})</span></div>
+          <div class="sg-kv-row"><span class="sg-kv-k">Pencahayaan</span><span class="sg-kv-v">{escape(bright_lbl)} ({_fmt_num(q.brightness, 0)}/255)</span></div>
+          <div class="sg-kv-row"><span class="sg-kv-k">Kontras Warna</span><span class="sg-kv-v">{escape(contrast_lbl)}</span></div>
+          <div class="sg-kv-row"><span class="sg-kv-k">Ukuran Foto</span><span class="sg-kv-v">{escape(res_lbl)}</span></div>
           {warn_html}
         </div>
         """
@@ -515,15 +906,51 @@ def render_batch_kpi_strip(summary: dict[str, Any]) -> str:
             <div class="sg-kpi-sub">{summary["optimal_count"]} dari {summary["total"]} tandan</div>
           </div>
           <div class="sg-kpi-cell">
-            <div class="sg-kpi-label">Ditolak (Mentah + Busuk)</div>
+            <div class="sg-kpi-label">Ditolak (Mentah &amp; Busuk)</div>
             <div class="sg-kpi-val">{_fmt_num(summary["rejected_pct"], 1)}<span class="sg-unit">%</span></div>
             <div class="sg-kpi-sub">{summary["rejected_count"]} tandan perlu dipisah</div>
           </div>
           <div class="sg-kpi-cell">
-            <div class="sg-kpi-label">Review Manual</div>
+            <div class="sg-kpi-label">Perlu Verifikasi</div>
             <div class="sg-kpi-val">{summary["review_count"]}<span class="sg-unit">tandan</span></div>
             <div class="sg-kpi-sub">{_fmt_num(summary["review_pct"], 1)}% lot · {summary["blur_count"]} buram</div>
           </div>
+        </div>
+        """
+    )
+
+
+def render_quality_guide_table() -> str:
+    rows = []
+    for cls in CLASSES:
+        meta = CLASS_METADATA[cls]
+        tone = meta["tone"]
+        rows.append(
+            f"""
+            <tr>
+              <td style="white-space:nowrap;font-weight:600;">{escape(meta["label_id"])}</td>
+              <td class="sg-td-muted">{escape(meta["visual"])}</td>
+              <td class="sg-td-muted">{escape(meta["impact"])}</td>
+              <td style="white-space:nowrap;"><span class="sg-pill sg-pill-{tone}">{escape(meta["action"])}</span></td>
+            </tr>
+            """
+        )
+    return _clean_html(
+        f"""
+        <div class="sg-table-wrap">
+          <table class="sg-table">
+            <thead>
+              <tr>
+                <th>Tingkat Kematangan</th>
+                <th>Ciri Visual Utama</th>
+                <th>Dampak Mutu Pengolahan</th>
+                <th>Tindakan Sortasi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {"".join(rows)}
+            </tbody>
+          </table>
         </div>
         """
     )

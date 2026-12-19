@@ -32,6 +32,7 @@ CLASS_METADATA: dict[str, dict[str, str]] = {
     "0Immature": {
         "index": "0",
         "label_id": "Mentah",
+        "visual": "Warna kulit hitam keunguan pekat, buah masih rapat dan belum memberondol.",
         "action": "Tolak / Tahan Panen",
         "tone": "negative",
         "impact": "Kandungan minyak belum optimal; berisiko menurunkan rendemen (OER).",
@@ -39,6 +40,7 @@ CLASS_METADATA: dict[str, dict[str, str]] = {
     "1PartiallyRipe": {
         "index": "1",
         "label_id": "Matang Sebagian",
+        "visual": "Sebagian buah mulai merah-oranye, sisi lain masih gelap kehitaman.",
         "action": "Sortir Ulang / Pantau",
         "tone": "warning",
         "impact": "Brondolan lepas masih terbatas; rendemen minyak belum mencapai puncak.",
@@ -46,6 +48,7 @@ CLASS_METADATA: dict[str, dict[str, str]] = {
     "2FullyRipe": {
         "index": "2",
         "label_id": "Matang Optimal",
+        "visual": "Warna merah-oranye cerah merata di seluruh permukaan tandan.",
         "action": "Terima — Mutu Prima",
         "tone": "positive",
         "impact": "Kematangan ideal untuk pengolahan CPO dengan OER optimal dan FFA rendah.",
@@ -53,6 +56,7 @@ CLASS_METADATA: dict[str, dict[str, str]] = {
     "3OverRipe": {
         "index": "3",
         "label_id": "Lewat Matang",
+        "visual": "Warna oranye kusam hingga kekuningan, banyak rongga bekas brondolan lepas.",
         "action": "Prioritas Olah Cepat",
         "tone": "warning",
         "impact": "Banyak brondolan lepas; segera proses agar kadar FFA tidak meningkat.",
@@ -60,6 +64,7 @@ CLASS_METADATA: dict[str, dict[str, str]] = {
     "4Decayed": {
         "index": "4",
         "label_id": "Busuk",
+        "visual": "Cokelat kehitaman, duri tandan kering atau berjamur, mayoritas buah rontok.",
         "action": "Tolak / Pisahkan",
         "tone": "negative",
         "impact": "Memicu lonjakan Asam Lemak Bebas (FFA) dan menurunkan mutu CPO.",
@@ -87,7 +92,7 @@ class QualityReport:
 
     @property
     def status(self) -> str:
-        return "Perlu Perhatian" if self.warnings else "Layak Uji"
+        return "Perlu Cek" if self.warnings else "Baik"
 
 
 def load_rgb_image(source: Path | str | bytes | BytesIO | Image.Image) -> Image.Image:
@@ -151,17 +156,15 @@ def analyze_image_quality(
 
     warnings: list[str] = []
     if is_blurry:
-        warnings.append(
-            f"Citra terdeteksi buram (ketajaman {sharpness:.0f} < {blur_threshold:.0f}); ambil ulang foto lebih fokus."
-        )
+        warnings.append("Foto tampak buram; silakan ambil ulang dengan kamera lebih fokus.")
     if is_dark:
-        warnings.append(f"Pencahayaan terlalu gelap (rerata {brightness:.0f}/255).")
+        warnings.append("Pencahayaan terlalu gelap; pindah ke area lebih terang.")
     if is_overexposed:
-        warnings.append(f"Pencahayaan terlalu terang / silau (rerata {brightness:.0f}/255).")
+        warnings.append("Pencahayaan terlalu silau; hindari pantulan cahaya langsung.")
     if is_low_contrast:
-        warnings.append(f"Kontras citra rendah (std {contrast:.1f}).")
+        warnings.append("Detail warna foto terlalu datar / kontras rendah.")
     if is_low_res:
-        warnings.append(f"Resolusi citra rendah ({w}x{h} px); minimal {MIN_SIDE_PX}x{MIN_SIDE_PX} px.")
+        warnings.append(f"Ukuran foto terlalu kecil ({w}×{h} px); minimal {MIN_SIDE_PX}×{MIN_SIDE_PX} px.")
 
     return QualityReport(
         width=w,
@@ -309,10 +312,10 @@ class RipenessClassifier:
         if confidence < conf_threshold:
             conf_str = f"{confidence * 100:.1f}".replace(".", ",")
             review_reasons.append(
-                f"Confidence {conf_str}% di bawah ambang otomatis {conf_threshold * 100:.0f}%."
+                f"Tingkat keyakinan {conf_str}% di bawah batas otomatis {conf_threshold * 100:.0f}%."
             )
         if quality.is_blurry:
-            review_reasons.append("Foto terdeteksi buram sehingga rawan salah kelas.")
+            review_reasons.append("Foto tampak buram sehingga rawan keliru dinilai.")
 
         meta = CLASS_METADATA[pred_class]
         prob_map = {cls: float(probs[i]) for i, cls in enumerate(self.class_names)}

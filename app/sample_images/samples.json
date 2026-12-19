@@ -1,45 +1,51 @@
 [
   {
-    "file": "0Immature_Immature103.jpg",
-    "orig_filename": "Immature103.jpg",
-    "true_class": "0Immature",
-    "role": "quick",
-    "pred_class": "0Immature",
-    "confidence": 0.9996
-  },
-  {
-    "file": "0Immature_Immature122.jpg",
-    "orig_filename": "Immature122.jpg",
-    "true_class": "0Immature",
-    "role": "batch_extra",
-    "pred_class": "0Immature",
-    "confidence": 0.9986
-  },
-  {
-    "file": "1PartiallyRipe_PartiallyRipe1.jpg",
-    "orig_filename": "PartiallyRipe1.jpg",
-    "true_class": "1PartiallyRipe",
-    "role": "quick",
-    "pred_class": "1PartiallyRipe",
-    "confidence": 0.9905
-  },
-  {
-    "file": "1PartiallyRipe_PartiallyRipe1002.jpg",
-    "orig_filename": "PartiallyRipe1002.jpg",
-    "true_class": "1PartiallyRipe",
-    "role": "batch_extra",
-    "pred_class": "1PartiallyRipe",
-    "confidence": 0.9992
-  },
-  {
+    "code": "TBS-01",
     "file": "2FullyRipe_FullyRipe1002.jpg",
     "orig_filename": "FullyRipe1002.jpg",
     "true_class": "2FullyRipe",
     "role": "quick",
     "pred_class": "2FullyRipe",
-    "confidence": 0.9874
+    "confidence": 0.9842
   },
   {
+    "code": "TBS-02",
+    "file": "0Immature_Immature103.jpg",
+    "orig_filename": "Immature103.jpg",
+    "true_class": "0Immature",
+    "role": "quick",
+    "pred_class": "0Immature",
+    "confidence": 0.9995
+  },
+  {
+    "code": "TBS-03",
+    "file": "3OverRipe_OverRipe100.jpg",
+    "orig_filename": "OverRipe100.jpg",
+    "true_class": "3OverRipe",
+    "role": "quick",
+    "pred_class": "3OverRipe",
+    "confidence": 0.9987
+  },
+  {
+    "code": "TBS-04",
+    "file": "1PartiallyRipe_PartiallyRipe1.jpg",
+    "orig_filename": "PartiallyRipe1.jpg",
+    "true_class": "1PartiallyRipe",
+    "role": "quick",
+    "pred_class": "1PartiallyRipe",
+    "confidence": 0.9649
+  },
+  {
+    "code": "TBS-05",
+    "file": "Borderline_Decayed31.jpg",
+    "orig_filename": "Decayed31.jpg",
+    "true_class": "4Decayed",
+    "role": "borderline",
+    "pred_class": "4Decayed",
+    "confidence": 0.5574
+  },
+  {
+    "code": "TBS-06",
     "file": "2FullyRipe_FullyRipe1006.jpg",
     "orig_filename": "FullyRipe1006.jpg",
     "true_class": "2FullyRipe",
@@ -48,43 +54,57 @@
     "confidence": 0.9981
   },
   {
-    "file": "3OverRipe_OverRipe100.jpg",
-    "orig_filename": "OverRipe100.jpg",
-    "true_class": "3OverRipe",
-    "role": "quick",
-    "pred_class": "3OverRipe",
-    "confidence": 0.9988
-  },
-  {
-    "file": "3OverRipe_OverRipe11.jpg",
-    "orig_filename": "OverRipe11.jpg",
-    "true_class": "3OverRipe",
-    "role": "batch_extra",
-    "pred_class": "3OverRipe",
-    "confidence": 0.9969
-  },
-  {
+    "code": "TBS-07",
     "file": "4Decayed_Decayed100.jpg",
     "orig_filename": "Decayed100.jpg",
     "true_class": "4Decayed",
     "role": "quick",
     "pred_class": "4Decayed",
-    "confidence": 0.9975
+    "confidence": 0.9972
   },
   {
+    "code": "TBS-08",
+    "file": "1PartiallyRipe_PartiallyRipe1002.jpg",
+    "orig_filename": "PartiallyRipe1002.jpg",
+    "true_class": "1PartiallyRipe",
+    "role": "batch_extra",
+    "pred_class": "1PartiallyRipe",
+    "confidence": 0.9992
+  },
+  {
+    "code": "TBS-09",
+    "file": "Borderline_FullyRipe652.jpg",
+    "orig_filename": "FullyRipe652.jpg",
+    "true_class": "2FullyRipe",
+    "role": "borderline",
+    "pred_class": "2FullyRipe",
+    "confidence": 0.691
+  },
+  {
+    "code": "TBS-10",
+    "file": "0Immature_Immature122.jpg",
+    "orig_filename": "Immature122.jpg",
+    "true_class": "0Immature",
+    "role": "batch_extra",
+    "pred_class": "0Immature",
+    "confidence": 0.9984
+  },
+  {
+    "code": "TBS-11",
     "file": "4Decayed_Decayed109.jpg",
     "orig_filename": "Decayed109.jpg",
     "true_class": "4Decayed",
     "role": "batch_extra",
     "pred_class": "4Decayed",
-    "confidence": 0.9977
+    "confidence": 0.9976
   },
   {
-    "file": "Borderline_Decayed31.jpg",
-    "orig_filename": "Decayed31.jpg",
-    "true_class": "4Decayed",
-    "role": "borderline",
-    "pred_class": "4Decayed",
-    "confidence": 0.6625
+    "code": "TBS-12",
+    "file": "3OverRipe_OverRipe11.jpg",
+    "orig_filename": "OverRipe11.jpg",
+    "true_class": "3OverRipe",
+    "role": "batch_extra",
+    "pred_class": "3OverRipe",
+    "confidence": 0.997
   }
 ]
