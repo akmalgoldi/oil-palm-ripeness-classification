@@ -79,10 +79,12 @@ def test_blur_detection_flags_manual_review(classifier: RipenessClassifier) -> N
 def test_quality_flags_dark_overexposed_and_low_res() -> None:
     dark = Image.fromarray(np.full((256, 256, 3), 20, dtype=np.uint8))
     bright = Image.fromarray(np.full((256, 256, 3), 240, dtype=np.uint8))
+    flat_red = Image.fromarray(np.full((256, 256, 3), [220, 40, 20], dtype=np.uint8))
     tiny = Image.fromarray(np.random.default_rng(42).integers(0, 255, (64, 64, 3), dtype=np.uint8))
 
     assert analyze_image_quality(dark).is_dark is True
     assert analyze_image_quality(bright).is_overexposed is True
+    assert analyze_image_quality(flat_red).is_low_contrast is True
     assert analyze_image_quality(tiny).is_low_res is True
 
 

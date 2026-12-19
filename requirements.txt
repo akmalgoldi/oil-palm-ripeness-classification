@@ -4,7 +4,7 @@ onnxruntime>=1.20,<2
 pandas>=2.2,<3
 pillow>=10.4,<13
 scipy>=1.13,<2
-streamlit>=1.42,<2
+streamlit>=1.50,<2
 
 # Local testing, metrics, plots, and PDF export
 scikit-learn>=1.5,<2

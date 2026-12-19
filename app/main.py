@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 from io import BytesIO
 import json
 from pathlib import Path
@@ -75,6 +76,11 @@ def load_gallery_thumbnails(filenames: tuple[str, ...]) -> dict[str, str]:
     return thumbs
 
 
+def _select_gallery_sample(sample: dict) -> None:
+    st.session_state["active_sample"] = sample
+    st.session_state["single_uploader_ver"] = st.session_state.get("single_uploader_ver", 0) + 1
+
+
 def render_single_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: float) -> None:
     samples = load_demo_samples()
 
@@ -82,14 +88,6 @@ def render_single_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: 
         st.session_state["active_sample"] = samples[0] if samples else None
     if "single_uploader_ver" not in st.session_state:
         st.session_state["single_uploader_ver"] = 0
-
-    # Handle gallery click before rendering Zone 1 so active photo updates immediately in one pass
-    pending_code = st.session_state.pop("pending_sample_code", None)
-    if pending_code is not None:
-        picked = next((s for s in samples if s["code"] == pending_code), None)
-        if picked is not None:
-            st.session_state["active_sample"] = picked
-            st.session_state["single_uploader_ver"] += 1
 
     col_left, col_right = st.columns([5, 6], gap="large")
 
@@ -187,9 +185,13 @@ def render_single_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: 
                         render_gallery_card(thumb_uri, code, is_active=(code == active_code)),
                         unsafe_allow_html=True,
                     )
-                    if st.button(code, key=f"btn_gal_{code}", use_container_width=True):
-                        st.session_state["pending_sample_code"] = code
-                        st.rerun()
+                    st.button(
+                        code,
+                        key=f"btn_gal_{code}",
+                        width="stretch",
+                        on_click=_select_gallery_sample,
+                        args=(item,),
+                    )
 
 
 def render_batch_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: float) -> None:
@@ -210,7 +212,7 @@ def render_batch_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: f
         use_demo_lot = st.button(
             f"Muat Contoh Lot ({len(samples)} TBS)",
             type="primary",
-            use_container_width=True,
+            width="stretch",
             disabled=not samples,
         )
         if use_demo_lot:
@@ -243,15 +245,24 @@ def render_batch_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: f
         )
         return
 
-    records = []
-    errors = []
-    for name, payload in inputs:
-        try:
-            res = clf.predict(payload, conf_threshold=conf_thresh, blur_threshold=blur_thresh)
-            res["filename"] = name
-            records.append(res)
-        except InvalidImageError as exc:
-            errors.append((name, str(exc)))
+    cache_items = tuple(
+        (name, hashlib.sha256(payload).hexdigest() if isinstance(payload, (bytes, bytearray)) else str(payload))
+        for name, payload in inputs
+    )
+    batch_key = (cache_items, round(conf_thresh, 4), round(blur_thresh, 2))
+    cached = st.session_state.get("batch_cache")
+    if cached and cached["key"] == batch_key:
+        records, errors = cached["records"], cached["errors"]
+    else:
+        records, errors = [], []
+        for name, payload in inputs:
+            try:
+                res = clf.predict(payload, conf_threshold=conf_thresh, blur_threshold=blur_thresh)
+                res["filename"] = name
+                records.append(res)
+            except InvalidImageError as exc:
+                errors.append((name, str(exc)))
+        st.session_state["batch_cache"] = {"key": batch_key, "records": records, "errors": errors}
 
     if errors:
         err_lines = "; ".join(f"{name}: {msg}" for name, msg in errors)
@@ -305,7 +316,7 @@ def render_batch_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: f
     df_height = min(500, 38 + 35 * len(table_df))
     st.dataframe(
         table_df,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
         height=df_height,
         column_config={
@@ -392,7 +403,7 @@ def render_guide_tab(clf: RipenessClassifier) -> None:
                 {"Model": "ViT-Base (ONNX INT8)", "Test Acc": "92,48%", "Macro F1": "0,9325", "Ukuran / Latensi": "83 MiB · 47 ms CPU", "Status": "Aktif"},
             ]
         )
-        st.dataframe(bench_df, use_container_width=True, hide_index=True)
+        st.dataframe(bench_df, width="stretch", hide_index=True)
         st.caption(
             f"Runtime aktif: {clf.device_label} (muat {f'{clf.load_sec:.2f}'.replace('.', ',')} dtk). "
             "Evaluasi 718 citra uji resmi; McNemar p = 5,29e-08; unggul di 7/7 skenario gangguan lapangan dengan 0 kesalahan off-by-3+."
@@ -423,7 +434,7 @@ def main() -> None:
             step=5,
             help="Hasil dengan tingkat keyakinan di bawah nilai ini diarahkan ke verifikasi manual.",
         )
-        st.caption("Batas 80% menjaga ketepatan keputusan otomatis sebesar 95,54% pada 93,73% sampel uji.")
+        st.caption("Batas 80% menjaga ketepatan keputusan otomatis sebesar 94,92% pada 93,18% sampel uji.")
 
         blur_thresh = st.slider(
             "Batas Ketajaman Foto",

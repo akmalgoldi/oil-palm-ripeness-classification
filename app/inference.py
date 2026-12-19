@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from http.client import HTTPException
 from io import BytesIO
 import json
 from pathlib import Path
@@ -21,7 +22,7 @@ HF_MODEL_BASE_URL = "https://huggingface.co/AkmalGoldi/sawitgrade-vit-onnx/resol
 CLASSES = ["0Immature", "1PartiallyRipe", "2FullyRipe", "3OverRipe", "4Decayed"]
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
-DEFAULT_CONF_THRESHOLD = 0.80  # Stage 3: raises auto-grading accuracy to 95.54% (93.73% coverage)
+DEFAULT_CONF_THRESHOLD = 0.80  # ONNX INT8: 94.92% acc (93.18% cov); PyTorch FP32: 95.54% (93.73%)
 DEFAULT_BLUR_THRESHOLD = 250.0  # Calibrated on 256x256 test_clean.csv (blur r=1.5 p95=82.8)
 MIN_BRIGHTNESS = 55.0
 MAX_BRIGHTNESS = 205.0
@@ -146,7 +147,7 @@ def analyze_image_quality(
 
     sharpness = float(laplace(gray).var())
     brightness = float(arr.mean())
-    contrast = float(arr.std())
+    contrast = float(gray.std())
 
     is_blurry = sharpness < blur_threshold
     is_dark = brightness < MIN_BRIGHTNESS
@@ -199,9 +200,20 @@ def _download_file(url: str, dest: Path) -> None:
                     break
                 out.write(chunk)
         tmp_path.replace(dest)
-    except (URLError, OSError) as exc:
+    except (URLError, OSError, HTTPException) as exc:
         tmp_path.unlink(missing_ok=True)
         raise RuntimeError(f"Gagal mengunduh artefak model dari {url}: {exc}") from exc
+
+
+def _is_dir_writable(directory: Path) -> bool:
+    probe = directory / ".write_probe"
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        probe.write_bytes(b"")
+        probe.unlink(missing_ok=True)
+        return True
+    except OSError:
+        return False
 
 
 def _ensure_cloud_model(target_dir: Path) -> Path:
@@ -212,13 +224,9 @@ def _ensure_cloud_model(target_dir: Path) -> Path:
         if (target_dir / meta["selected_file"]).exists():
             return target_dir
 
-    # Fall back to system temp cache if repository directory is read-only
-    work_dir = target_dir
-    try:
-        work_dir.mkdir(parents=True, exist_ok=True)
-    except OSError:
-        work_dir = Path(tempfile.gettempdir()) / "sawitgrade_vit_onnx"
-        work_dir.mkdir(parents=True, exist_ok=True)
+    # Fall back to system temp cache if repository directory is missing or read-only
+    work_dir = target_dir if _is_dir_writable(target_dir) else Path(tempfile.gettempdir()) / "sawitgrade_vit_onnx"
+    work_dir.mkdir(parents=True, exist_ok=True)
 
     meta_file = work_dir / "metadata.json"
     if not meta_file.exists():
