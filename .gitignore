@@ -17,8 +17,9 @@ env/
 # Jupyter
 .ipynb_checkpoints/
 
-# Raw dataset (4.728 citra, 260 MiB) — manifest bersih di data/processed/ tetap di-track
+# Raw dataset (4.728 citra, 260 MiB) & foto uji eksternal lokal — manifest bersih di data/processed/ tetap di-track
 data/raw/
+data/external_test/
 
 # Model weights & checkpoints (896+ MiB biner)
 models/

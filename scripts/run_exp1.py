@@ -1,5 +1,4 @@
 import sys
-import time
 from pathlib import Path
 import json
 
@@ -8,7 +7,6 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import pandas as pd
-import numpy as np
 import tensorflow as tf
 
 from scripts.utils import set_seed, plot_learning_curves, plot_confusion_matrix, CLASSES

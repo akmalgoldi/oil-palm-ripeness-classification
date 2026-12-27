@@ -128,6 +128,30 @@
       "within_1_class_acc": 0.9791
     }
   },
+  "confidence_review_calibration_split": "val.csv (704)",
+  "confidence_review_thresholds_vit_val": {
+    "0.70": {
+      "auto_coverage": 0.9545,
+      "auto_count": 672,
+      "auto_accuracy": 0.9509,
+      "flagged_count": 32,
+      "flagged_error_rate": 0.4375
+    },
+    "0.80": {
+      "auto_coverage": 0.9347,
+      "auto_count": 658,
+      "auto_accuracy": 0.9574,
+      "flagged_count": 46,
+      "flagged_error_rate": 0.413
+    },
+    "0.90": {
+      "auto_coverage": 0.892,
+      "auto_count": 628,
+      "auto_accuracy": 0.9697,
+      "flagged_count": 76,
+      "flagged_error_rate": 0.3684
+    }
+  },
   "confidence_review_thresholds_vit": {
     "0.70": {
       "auto_coverage": 0.9652,

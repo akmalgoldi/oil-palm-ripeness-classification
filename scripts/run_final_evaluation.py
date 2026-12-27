@@ -151,6 +151,9 @@ def run_vit_eval() -> None:
     from transformers import ViTForImageClassification, ViTImageProcessor
     from scripts.vit_utils import build_vit_transform
 
+    df_val, imgs_val = load_test_images(MANIFEST_DIR / "val.csv")
+    val_probs = predict_pil_list(imgs_val, device, bs=32)
+
     df, imgs = load_test_images(MANIFEST_DIR / "test.csv")
     y_true = df["label"].astype(int).to_numpy()
     model_dir = ROOT / "models" / "exp7_vit"
@@ -218,6 +221,7 @@ def run_vit_eval() -> None:
 
     size_mib = sum(f.stat().st_size for f in model_dir.rglob("*") if f.is_file()) / (1024 * 1024)
     EVAL_DIR.mkdir(parents=True, exist_ok=True)
+    np.save(EVAL_DIR / "vit_val_probs.npy", val_probs)
     np.save(EVAL_DIR / "vit_clean_probs.npy", clean_probs)
     out = {
         "model": "Exp 7: ViT-Base (google/vit-base-patch16-224)",
@@ -288,19 +292,29 @@ def run_aggregate() -> None:
     mob_avg_pert = round(float(np.mean(mob_pert_accs)), 4)
     vit_avg_pert = round(float(np.mean(vit_pert_accs)), 4)
 
-    # Confidence threshold simulation for human-in-the-loop review (ViT)
+    # Confidence threshold calibration strictly on val.csv (704), verified on test.csv (718)
+    def calc_conf_thresholds(probs: np.ndarray, labels: np.ndarray) -> dict:
+        confs = np.max(probs, axis=1)
+        ok = np.argmax(probs, axis=1) == labels
+        out = {}
+        for thr in [0.70, 0.80, 0.90]:
+            auto = confs >= thr
+            out[f"{thr:.2f}"] = {
+                "auto_coverage": round(float(auto.mean()), 4),
+                "auto_count": int(auto.sum()),
+                "auto_accuracy": round(float(ok[auto].mean()), 4) if auto.any() else 0.0,
+                "flagged_count": int((~auto).sum()),
+                "flagged_error_rate": round(float((~ok[~auto]).mean()), 4) if (~auto).any() else 0.0,
+            }
+        return out
+
+    df_val = pd.read_csv(MANIFEST_DIR / "val.csv")
+    y_val = df_val["label"].astype(int).to_numpy()
+    p_vit_val = np.load(EVAL_DIR / "vit_val_probs.npy")
+    conf_thresholds_val = calc_conf_thresholds(p_vit_val, y_val)
+    conf_thresholds = calc_conf_thresholds(p_vit, y_true)
     vit_conf = np.max(p_vit, axis=1)
     vit_ok = pred_vit == y_true
-    conf_thresholds = {}
-    for thr in [0.70, 0.80, 0.90]:
-        auto = vit_conf >= thr
-        conf_thresholds[f"{thr:.2f}"] = {
-            "auto_coverage": round(float(auto.mean()), 4),
-            "auto_count": int(auto.sum()),
-            "auto_accuracy": round(float(vit_ok[auto].mean()), 4) if auto.any() else 0.0,
-            "flagged_count": int((~auto).sum()),
-            "flagged_error_rate": round(float((~vit_ok[~auto]).mean()), 4) if (~auto).any() else 0.0,
-        }
 
     # --- Load all Exp 1..7 metrics for Master Table ---
     exp_dir = ROOT / "reports" / "experiments"
@@ -498,6 +512,8 @@ def run_aggregate() -> None:
             "mcnemar_exact_p": p_exact,
         },
         "ordinal_error_analysis": {"mobilenet6b": ord_mob, "vit_base": ord_vit},
+        "confidence_review_calibration_split": "val.csv (704)",
+        "confidence_review_thresholds_vit_val": conf_thresholds_val,
         "confidence_review_thresholds_vit": conf_thresholds,
         "robustness_summary": {
             "mobilenet6b_clean_acc": mob_clean_acc,

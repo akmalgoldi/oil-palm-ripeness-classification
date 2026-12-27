@@ -1,5 +1,4 @@
 import sys
-import time
 from pathlib import Path
 import json
 
@@ -11,7 +10,6 @@ import pandas as pd
 import numpy as np
 import tensorflow as tf
 import matplotlib.pyplot as plt
-from PIL import Image
 
 from scripts.utils import generate_error_analysis_plot, set_seed, CLASSES
 from scripts.data import create_dataset
