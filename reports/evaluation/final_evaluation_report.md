@@ -41,7 +41,7 @@ Seluruh kandidat model dievaluasi menggunakan protokol yang seragam dan bebas ke
 
 Lintasan evaluasi memperlihatkan dua lompatan kualitas yang jelas:
 
-1. **CNN Scratch → Pretrained CNN (Exp 3 → Exp 6B):** Akurasi uji melonjak +21,31% (64,07% → 85,38%), Macro F1 naik +0,2204, dan *checkpoint gap* turun drastis dari 28,73% ke 8,55%.
+1. **CNN Scratch → Pretrained CNN (Exp 3 → Exp 6B):** Akurasi uji melonjak +21,31% (64,07% → 85,38%), Macro F1 naik +0,2204, dan *checkpoint gap* turun cukup besar dari 28,73% ke 8,55%.
 2. **Pretrained CNN → Vision Transformer (Exp 6B → Exp 7):** Akurasi uji kembali melompat **+6,96%** (85,38% → **92,34%**), Macro F1 naik **+0,0669** (0,8629 → **0,9298**), Test Loss terpangkas nyaris separuh (0,4104 → **0,2235**), dan *checkpoint gap* mengecil lagi menjadi **6,40%**.
 
 ---
@@ -65,9 +65,9 @@ Statistik McNemar (terkoreksi kontinuitas) bernilai **27,9186** dengan *exact tw
 
 ### 3.2 Keunggulan di Seluruh 5 Kelas
 
-ViT-Base mengalahkan MobileNetV2 6B di **semua 5 kelas tanpa pengecualian**:
+ViT-Base mengalahkan MobileNetV2 6B di **kelima kelas pada 718 citra uji**:
 
-- `0Immature`: F1 0,9391 → **0,9593** (Precision sempurna **100,0%**; nol tandan mentah salah prediksi positif).
+- `0Immature`: F1 0,9391 → **0,9593** (Precision **100,0%** pada 718 citra uji; tidak ada tandan mentah yang salah prediksi positif).
 - `1PartiallyRipe`: F1 0,8260 → **0,9051** (+0,0791; recall naik dari 83,6% ke **96,2%**).
 - `2FullyRipe`: F1 0,8484 → **0,9276** (+0,0793; precision naik dari 83,9% ke **94,5%**).
 - `3OverRipe`: F1 0,7876 → **0,8808** (+0,0933; kelas tersulit pada CNN akhirnya naik jauh di atas 88%).
@@ -90,7 +90,7 @@ Karena tingkat kematangan TBS bersifat berurutan (`0 → 1 → 2 → 3 → 4`), 
 | Total Kesalahan | 105 (14,62%) | **55 (7,66%)** | Kesalahan berkurang 47,6% |
 | Off-by-1 (Salah 1 tingkat tetangga) | 82 | **40** | Kesalahan batas transisi wajar |
 | Off-by-2 (Salah 2 tingkat) | 21 | **15** | Perlu kewaspadaan QC |
-| Off-by-3+ (Kesalahan ekstrem) | 2 | **0** | **Nol risiko ekstrem** pada ViT |
+| Off-by-3+ (Kesalahan ekstrem) | 2 | **0** | Tidak ditemukan kesalahan ekstrem pada 718 citra uji |
 | Mean Absolute Error (MAE ordinal) | 0,1811 | **0,0975** | Rata-rata meleset <0,1 tingkat |
 | Akurasi dalam ±1 Tingkat (`Within-1`) | 96,80% | **97,91%** | 703 dari 718 berada di batas ±1 |
 
@@ -146,8 +146,8 @@ Ambang **≥ 80%** dipilih sebagai titik seimbang pada `val.csv` (di atas 95,7% 
 
 ### Temuan Kritis dari Robustness Test & Implikasi ke Sistem (Tahap 4)
 
-1. **ViT jauh lebih tahan terhadap gangguan lapangan nyata:** Rata-rata akurasi ViT di bawah 7 gangguan tetap **81,99%** (hampir menyamai akurasi *clean* MobileNetV2!), sementara MobileNetV2 merosot ke **66,61%**. Keunggulan ViT sangat mencolok pada bayangan gelap (**+18,39%**), rotasi kamera (**+22,00%**), dan kompresi foto WhatsApp/JPEG Q=30 (**90,67%**, drop cuma 1,67%).
-2. **Kerentanan utama kedua model adalah kamera buram (*blur*):** Pada blur `r = 1,5` dan `r = 2,5`, akurasi ViT turun ke 73,68% dan 63,09% (sedangkan MobileNetV2 ambruk ke 52,92% dan 45,96%) karena tekstur duri/*spikelet* menghilang. Oleh karena itu, **aplikasi sistem CV di Tahap 4 wajib menyertakan pemeriksaan ketajaman otomatis (*Variance of Laplacian*)** untuk memberi peringatan bila foto terlalu kabur sebelum hasil grading dipercaya.
+1. **ViT jauh lebih tahan terhadap gangguan lapangan nyata:** Rata-rata akurasi ViT di bawah 7 gangguan tetap **81,99%** (mendekati akurasi *clean* MobileNetV2), sementara MobileNetV2 turun ke **66,61%**. Keunggulan ViT cukup besar pada bayangan gelap (**+18,39%**), rotasi kamera (**+22,00%**), dan kompresi foto JPEG Q=30 (**90,67%**, drop 1,67%).
+2. **Kerentanan utama kedua model adalah kamera buram (*blur*):** Pada blur `r = 1,5` dan `r = 2,5`, akurasi ViT turun ke 73,68% dan 63,09% (sedangkan MobileNetV2 turun tajam ke 52,92% dan 45,96%) karena tekstur duri/*spikelet* menghilang. Oleh karena itu, **aplikasi sistem CV di Tahap 4 perlu menyertakan pemeriksaan ketajaman otomatis (*Variance of Laplacian*)** untuk memberi peringatan bila foto terlalu kabur sebelum hasil grading dipercaya.
 
 ### Benchmark Latensi Inferensi Aktual (Single Image)
 
@@ -178,7 +178,7 @@ Bahkan saat dijalankan **tanpa GPU (CPU saja)**, ViT-Base hanya butuh **0,25 det
 
 ### Keputusan Resmi Tahap 3
 
-1. **Model Final Utama (Tahap 4 — System Development):** **`Exp 7: ViT-Base (google/vit-base-patch16-224)`** (`models/exp7_vit/`), dipilih karena unggul mutlak secara statistik (`p = 5,29 × 10^-8`), memangkas kesalahan hampir separuh (105 → 55), nol kesalahan ekstrem, jauh lebih tangguh di kondisi gelap/terang/rotasi/JPEG (**+15,38%** rata-rata robustness), dan tetap cepat (**14,8 ms di GPU** / **249,6 ms di CPU**).
+1. **Model Final Utama (Tahap 4 — System Development):** **`Exp 7: ViT-Base (google/vit-base-patch16-224)`** (`models/exp7_vit/`), dipilih karena unggul secara statistik (`p = 5,29 × 10^-8`), memangkas kesalahan hampir separuh (105 → 55), tidak mencatat kesalahan ekstrem pada 718 citra uji, lebih tangguh di kondisi gelap/terang/rotasi/JPEG (**+15,38%** rata-rata robustness), dan tetap cepat (**14,8 ms di GPU** / **249,6 ms di CPU**).
 2. **Rekomendasi Fitur Keamanan untuk Aplikasi (Tahap 4):**
    - **Peringatan Confidence < 80%:** Dikalibrasi pada `val.csv` (`95,74%` akurasi otomatis pada `93,47%` cakupan) dan diverifikasi pada `test.csv` (**95,54%** pada **93,73%** cakupan PyTorch FP32; **94,92%** pada **93,18%** cakupan ONNX INT8).
    - **Deteksi Blur Otomatis (`Variance of Laplacian`):** Memperingatkan pengguna bila foto buram sebelum grading, memitigasi kelemahan utama yang ditemukan di uji *robustness*.

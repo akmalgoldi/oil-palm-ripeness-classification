@@ -48,7 +48,8 @@ Perbandingan lengkap antara Baseline CNN dan CNN + Batch Normalization pada Test
 | Metrik / Konfigurasi | Baseline CNN (Exp 1) | CNN + Batch Norm (Exp 4) | Selisih (Delta) |
 | :--- | :---: | :---: | :---: |
 | Train Accuracy (Epoch 30) | **100,00%** | 99,39% | -0,61% |
-| Validation Accuracy (Best) | **67,19%** (Ep 20) | 61,79% (Ep 6) | -5,40% |
+| Validation Accuracy (Checkpoint `val_loss`) | 58,95% (Ep 13) | **61,79%** (Ep 6) | **+2,84%** |
+| Validation Accuracy (Puncak, tidak disimpan) | **67,19%** (Ep 20) | 61,79% (Ep 6) | -5,40% |
 | Validation Accuracy (Epoch 30) | **66,48%** | 58,38% | -8,10% |
 | Test Accuracy (Resmi 718) | 61,42% | **63,51%** | **+2,09%** |
 | Test Accuracy (Clean 705) | 61,42% | **63,12%** | **+1,70%** |

@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC_MODEL_DIR = ROOT / "models" / "exp7_vit"
 OUT_DIR = ROOT / "models" / "exp7_vit_onnx"
 RAW_DIR = ROOT / "data" / "raw"
+VAL_MANIFEST = ROOT / "data" / "processed" / "manifests" / "val.csv"
 TEST_MANIFEST = ROOT / "data" / "processed" / "manifests" / "test.csv"
 BENCH_JSON = ROOT / "reports" / "evaluation" / "onnx_deployment_benchmark.json"
 
@@ -118,26 +119,41 @@ def main() -> None:
         weight_type=QuantType.QUInt8,
     )
 
-    df_test = pd.read_csv(TEST_MANIFEST)
-    print(f"Benchmarking ONNX FP32 on {len(df_test)} test images...")
-    fp32_res = benchmark_onnx(fp32_path, df_test, meta)
-    print("FP32:", fp32_res)
+    df_val = pd.read_csv(VAL_MANIFEST)
+    print(f"Benchmarking ONNX FP32 on {len(df_val)} validation images...")
+    fp32_val = benchmark_onnx(fp32_path, df_val, meta)
+    print("FP32 (val):", fp32_val)
 
-    print(f"Benchmarking ONNX INT8 on {len(df_test)} test images...")
-    int8_res = benchmark_onnx(int8_path, df_test, meta)
-    print("INT8:", int8_res)
+    print(f"Benchmarking ONNX INT8 on {len(df_val)} validation images...")
+    int8_val = benchmark_onnx(int8_path, df_val, meta)
+    print("INT8 (val):", int8_val)
 
-    # Select INT8 if accuracy stays within 0.50 percentage points of FP32
-    acc_drop = fp32_res["test_accuracy"] - int8_res["test_accuracy"]
-    selected_variant = "int8" if acc_drop <= 0.005 else "fp32"
+    # Select INT8 strictly on validation set (avoid test-set peeking)
+    val_acc_drop = fp32_val["test_accuracy"] - int8_val["test_accuracy"]
+    selected_variant = "int8" if val_acc_drop <= 0.005 else "fp32"
     selected_file = int8_path.name if selected_variant == "int8" else fp32_path.name
+
+    df_test = pd.read_csv(TEST_MANIFEST)
+    print(f"Final verification of ONNX FP32 on {len(df_test)} test images...")
+    fp32_res = benchmark_onnx(fp32_path, df_test, meta)
+    print("FP32 (test):", fp32_res)
+
+    print(f"Final verification of ONNX INT8 on {len(df_test)} test images...")
+    int8_res = benchmark_onnx(int8_path, df_test, meta)
+    print("INT8 (test):", int8_res)
+
+    acc_drop = fp32_res["test_accuracy"] - int8_res["test_accuracy"]
 
     meta["selected_variant"] = selected_variant
     meta["selected_file"] = selected_file
     (OUT_DIR / "metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
     report = {
+        "selection_split": "val.csv (704)",
         "pytorch_ref": {"test_accuracy": 0.9234, "macro_f1": 0.9298, "size_mib": 327.33},
+        "onnx_fp32_val": fp32_val,
+        "onnx_int8_val": int8_val,
+        "accuracy_drop_val_fp32_to_int8": round(val_acc_drop, 4),
         "onnx_fp32": fp32_res,
         "onnx_int8": int8_res,
         "accuracy_drop_fp32_to_int8": round(acc_drop, 4),
@@ -146,7 +162,7 @@ def main() -> None:
     }
     BENCH_JSON.parent.mkdir(parents=True, exist_ok=True)
     BENCH_JSON.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(f"\nSelected deployment model: {selected_file} (acc drop vs FP32: {acc_drop*100:.2f} pp)")
+    print(f"\nSelected deployment model (from val.csv): {selected_file} (val acc drop: {val_acc_drop*100:.2f} pp)")
     print(f"Saved benchmark -> {BENCH_JSON}")
 
 

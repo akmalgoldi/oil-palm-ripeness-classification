@@ -56,7 +56,7 @@ Distribusi per split:
 
 Kelas terbesar (`2FullyRipe`) 3,62 kali kelas terkecil (`4Decayed`). Dua kelas teratas mencakup 61,21% data, sementara `4Decayed` hanya 411 citra.
 
-Split resmi terbukti stratified. Deviasi proporsi tiap kelas dari distribusi total maksimum 0,156 poin persentase; selisih antar split maksimum 0,286 poin persentase (`3OverRipe`: 13,92–14,21%). Uji Chi-square tabel 3×5 memberi χ² = 0,038, df = 8, p = 0,999999995. Split dipakai apa adanya.
+Split resmi tergolong stratified. Deviasi proporsi tiap kelas dari distribusi total maksimum 0,156 poin persentase; selisih antar split maksimum 0,286 poin persentase (`3OverRipe`: 13,92–14,21%). Uji Chi-square tabel 3×5 memberi χ² = 0,038, df = 8, p = 0,999999995. Split dipakai apa adanya.
 
 ![Distribusi kelas total dan per split](../figures/eda_class_distribution.png)
 
@@ -240,7 +240,7 @@ Evaluasi utama tetap memakai test resmi 718 citra agar sebanding dengan eksperim
 - **Finding:** Distribusi kelas tidak seimbang.
 - **Evidence:** `2FullyRipe` 1.489 citra (31,49%) vs `4Decayed` 411 citra (8,69%), rasio 3,62:1.
 - **Implication:** Model berpotensi bias ke kelas mayoritas; accuracy tinggi bisa menyembunyikan recall `4Decayed` yang rendah.
-- **Proposed Action:** Class weight, macro-F1 sebagai metrik utama, augmentasi/oversampling kelas minoritas.
+- **Proposed Action:** Evaluasi berbasis Macro F1 dan recall per kelas.
 
 ### Finding 2 — Split resmi stratified
 
@@ -275,7 +275,7 @@ Evaluasi utama tetap memakai test resmi 718 citra agar sebanding dengan eksperim
 - **Finding:** Sebagian kecil citra blur atau kontras rendah.
 - **Evidence:** Laplacian variance minimum 750,75; 47 citra (0,99%) < 3.000 dan 217 (4,59%) < 6.000; terkonsentrasi di `1PartiallyRipe` (26) dan `0Immature` (11); contrast minimum 34,00.
 - **Implication:** Fitur tekstur/warna tidak stabil dan kualitas label sulit diverifikasi.
-- **Proposed Action:** Flag 47 citra low-sharpness; pertimbangkan exclude dari training, bukan dari test; evaluasi robustness terhadap blur.
+- **Proposed Action:** Pertahankan di Test; evaluasi robustness terhadap blur dan pasang deteksi blur di aplikasi.
 
 ### Finding 7 — Background dominan dan occlusion
 
@@ -289,7 +289,7 @@ Evaluasi utama tetap memakai test resmi 718 citra agar sebanding dengan eksperim
 - **Finding:** `1PartiallyRipe`, `2FullyRipe`, dan `3OverRipe` punya transisi warna yang mirip.
 - **Evidence:** Sampel visual menunjukkan merah-oranye bertahap; `4Decayed` paling berbeda tetapi hanya 411 citra.
 - **Implication:** Confusion matrix kemungkinan besar off-diagonal antara 1–2–3; macro-F1 lebih rendah dari accuracy.
-- **Proposed Action:** Fokus error analysis pasangan kelas; pertimbangkan ordinal loss/penalti atau class weight; augmentasi warna ringan.
+- **Proposed Action:** Fokus error analysis pada pasangan kelas berdekatan.
 
 ### Finding 9 — Duplikat exact dan kandidat lintas kelas
 
@@ -300,16 +300,16 @@ Evaluasi utama tetap memakai test resmi 718 citra agar sebanding dengan eksperim
 
 ### Tabel Tindak Lanjut
 
-| Temuan EDA | Implikasi | Kemungkinan Tindakan |
+| Temuan EDA | Implikasi | Tindak Lanjut |
 | :--- | :--- | :--- |
-| Class imbalance 3,62:1 | Bias ke kelas mayoritas; recall `4Decayed` rendah | Class weight, macro-F1, augmentasi/oversampling |
+| Class imbalance 3,62:1 | Bias ke kelas mayoritas; recall `4Decayed` rendah | Evaluasi dengan Macro F1 dan recall per kelas |
 | Split stratified | Perbandingan adil | Pakai split resmi |
 | Near-duplicate lintas split (21 pasangan) | Evaluasi tidak independen; `0Immature` terdampak | Data latih bersih 3.286 citra; metrik pembanding di data uji bersih 705 citra |
 | Format seragam | Pipeline sederhana | Resize + normalisasi train-only |
 | Cahaya bervariasi dan clipping | Model bisa belajar pencahayaan | Brightness/contrast augmentation ringan |
-| Blur/kontras rendah 47 citra | Fitur tidak stabil | Flag; exclude dari training bila perlu |
+| Blur/kontras rendah 47 citra | Fitur tidak stabil | Pertahankan di Test; evaluasi robustness blur dan deteksi blur di aplikasi |
 | Background dominan dan occlusion | Risiko background shortcut | Flip, rotasi, zoom ringan; hindari crop agresif |
-| Kelas berdekatan mirip | Confusion 1–2–3 | Error analysis, ordinal loss/penalti |
+| Kelas berdekatan mirip | Confusion 1–2–3 | Error analysis pada pasangan kelas berdekatan |
 | Duplikat exact | Bobot ganda | Drop `Decayed322` |
 
 ---

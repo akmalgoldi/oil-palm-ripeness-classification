@@ -10,7 +10,7 @@
 
 ## 1. Latar Belakang dan Tujuan
 
-Pada Eksperimen 6, Transfer Learning CNN menggunakan `MobileNetV2` (*Partial Fine-Tuning*) sudah menaikkan performa secara drastis dari CNN *from scratch* terbaik (64,07% → **85,38%**, Macro F1 0,6425 → **0,8629**). Namun, model CNN bergantung pada reseptif lokal konvolusi yang bertahap sehingga masih membuat 105 kesalahan pada 718 citra uji — terutama saat menilai proporsi warna matang vs mentah secara menyeluruh di seluruh tandan.
+Pada Eksperimen 6, Transfer Learning CNN menggunakan `MobileNetV2` (*Partial Fine-Tuning*) sudah menaikkan performa secara signifikan dari CNN *from scratch* terbaik (64,07% → **85,38%**, Macro F1 0,6425 → **0,8629**). Namun, model CNN bergantung pada reseptif lokal konvolusi yang bertahap sehingga masih membuat 105 kesalahan pada 718 citra uji — terutama saat menilai proporsi warna matang vs mentah secara menyeluruh di seluruh tandan.
 
 Eksperimen 7 menguji arsitektur **Vision Transformer (`google/vit-base-patch16-224`)** sesuai syarat evaluasi akhir. Dengan memecah citra 224×224 menjadi 196 patch berukuran 16×16 dan memprosesnya melalui *Multi-Head Self-Attention* (12 head, 12 encoder block), ViT mampu menangkap hubungan global antar bagian tandan sejak lapisan awal.
 
@@ -84,10 +84,10 @@ Nilai Test Accuracy pada data uji bersih bebas *near-duplicate* (705 citra) pers
 Temuan kunci dari pola kesalahan:
 
 - **Seluruh 5 kelas meningkat tajam:** Total kesalahan turun nyaris separuh, dari 105 citra (MobileNetV2 6B) menjadi hanya **55 citra**.
-- **Nol *false positive* buah mentah (`0Immature`):** Precision 100% (106 dari 106 prediksi `0Immature` benar-benar mentah). Hanya 7 tandan mentah yang bergeser ke `1PartiallyRipe` dan 2 ke `2FullyRipe`.
-- **Terobosan pada kelas minoritas `4Decayed`:** Sebanyak **62 dari 63 tandan busuk (98,4%)** berhasil dikenali; hanya 1 citra yang meleset ke kelas tetangga `3OverRipe`. Risiko tandan busuk lolos ke pengolahan pabrik dan menaikkan FFA turun drastis.
+- **Tidak ada *false positive* buah mentah (`0Immature`) pada 718 citra uji:** Precision 100% (106 dari 106 prediksi `0Immature` benar-benar mentah). Hanya 7 tandan mentah yang bergeser ke `1PartiallyRipe` dan 2 ke `2FullyRipe`.
+- **Peningkatan besar pada kelas minoritas `4Decayed`:** Sebanyak **62 dari 63 tandan busuk (98,4%)** berhasil dikenali; hanya 1 citra yang meleset ke kelas tetangga `3OverRipe`. Risiko tandan busuk lolos ke pengolahan pabrik dan menaikkan FFA berkurang signifikan.
 - **Penyempitan kesalahan pasangan sulit `1PartiallyRipe` ↔ `2FullyRipe`:** Total pertukaran dua arah antar dua kelas ini tinggal **23 kasus** (17 tandan `2FullyRipe` terbaca `1PartiallyRipe`, dan 6 sebaliknya), turun jauh dari 50 kasus di MobileNetV2 6B dan 111 kasus (73+38) di Dropout 0,5.
-- **Nol kesalahan lompat ekstrem:** Tidak ada satu pun tandan `0Immature` yang salah ditebak `3OverRipe`/`4Decayed`, maupun tandan `4Decayed` yang ditebak `0Immature`/`1PartiallyRipe`/`2FullyRipe`.
+- **Tidak ada kesalahan lompat ekstrem pada 718 citra uji:** Tidak ada satu pun tandan `0Immature` yang salah ditebak `3OverRipe`/`4Decayed`, maupun tandan `4Decayed` yang ditebak `0Immature`/`1PartiallyRipe`/`2FullyRipe`.
 
 ---
 
@@ -125,6 +125,6 @@ Prediksi benar mencakup kondisi latar beragam (rumput, aspal, tanah) dengan *con
 
 ## 8. Kesimpulan dan Trade-Off Rekayasa
 
-1. **Pemenang Akurasi Mutlak:** `google/vit-base-patch16-224` menetapkan standar tertinggi proyek dengan **Test Accuracy 92,34%**, **Macro F1 0,9298**, **Test Loss 0,2235**, dan *checkpoint gap* hanya **6,40%**, melampaui seluruh kriteria akurasi dan *generalization gap* pada dokumen *Problem Statement*.
+1. **Model dengan Akurasi Tertinggi:** `google/vit-base-patch16-224` menetapkan capaian tertinggi proyek dengan **Test Accuracy 92,34%**, **Macro F1 0,9298**, **Test Loss 0,2235**, dan *checkpoint gap* hanya **6,40%**, melampaui seluruh kriteria akurasi dan *generalization gap* pada dokumen *Problem Statement*.
 2. **Trade-Off Ukuran & Komputasi:** Bobot model ViT-Base berukuran **327,33 MiB** (~15,7× lebih besar dari MobileNetV2 6B sebesar 20,78 MiB) dan memanfaatkan 85,8 juta parameter. Untuk sistem *loading ramp* berbasis desktop/server (apalagi dengan GPU), ukuran 327 MiB bukan kendala dan selisih akurasi +6,96% bernilai ekonomis tinggi; namun untuk perangkat *mobile/edge* sangat terbatas, MobileNetV2 6B tetap menjadi alternatif ringan yang kuat.
 3. **Langkah Selanjutnya (Tahap 3):** Membandingkan ketahanan (*robustness* terhadap blur dan variasi pencahayaan) serta latensi inferensi antara **ViT-Base (Exp 7)** dan **MobileNetV2 (Exp 6B)** untuk mengunci 1 model final bagi aplikasi sistem CV.

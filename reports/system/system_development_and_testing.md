@@ -53,7 +53,7 @@ Alur pemrosesan tiap citra berjalan dalam 5 tahap berurutan:
 
 Pada pengujian awal integrasi langsung PyTorch (`models/exp7_vit/`) dan HuggingFace `transformers` di dalam Streamlit, ditemukan kendala performa nyata pada laptop RAM 8 GB: proses `import torch` (3,45 detik), `import transformers` (6,11 detik), dan inisialisasi konteks CUDA memicu alokasi *pagefile* Windows hingga **8,79 GB** sehingga halaman sempat tertahan di layar muat model.
 
-Model hasil pelatihan diekspor ke format **ONNX** dan dikompresi dengan **Dynamic INT8 Quantization** melalui `scripts/export_vit_onnx.py`. Kedua varian ONNX diuji penuh terhadap seluruh **718 citra uji resmi (`test.csv`)**:
+Model hasil pelatihan diekspor ke format **ONNX** dan dikompresi dengan **Dynamic INT8 Quantization** melalui `scripts/export_vit_onnx.py`. Seleksi varian `INT8` vs `FP32` dilakukan pada **`val.csv` (`704` citra)** (drop `0,42` poin persentase: `93,32%` → `92,90%`, masih `≤ 0,50` poin sehingga `INT8` terpilih), lalu verifikasi akhir kedua varian diukur terhadap seluruh **718 citra uji resmi (`test.csv`)**:
 
 | Format Model | Ukuran File | Waktu Muat | Test Accuracy (718) | Macro F1 | Latensi CPU Rerata | Latensi CPU p95 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -66,7 +66,7 @@ Hasil optimisasi menunjukkan peningkatan signifikan di seluruh metrik operasiona
 - **Ukuran model menyusut 74,7%** (dari 327,33 MiB menjadi 82,96 MiB, kompresi hampir 4 kali lipat).
 - **Akurasi uji tetap tinggi di 92,48%** (664 dari 718 benar, +0,14 poin persentase) dengan Macro F1 **0,9325**.
 - **Kecepatan inferensi CPU meningkat 5,3 kali lipat** (rerata 47,32 ms, p95 50,70 ms — jauh di bawah batas 1.000 ms) tanpa GPU maupun dependensi `torch`/`transformers` saat aplikasi berjalan.
-- **Konsumsi memori proses Streamlit turun drastis** dari 8,79 GB *pagefile* menjadi **225,9 MB RAM aktif** (juga telah di-deploy ke Streamlit Community Cloud dengan unduhan bobot otomatis dari Hugging Face Model Hub).
+- **Konsumsi memori proses Streamlit turun signifikan** dari 8,79 GB *pagefile* menjadi **225,9 MB RAM aktif** (juga telah di-deploy ke Streamlit Community Cloud dengan unduhan bobot otomatis dari Hugging Face Model Hub).
 
 ---
 

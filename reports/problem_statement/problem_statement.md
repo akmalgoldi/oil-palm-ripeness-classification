@@ -9,15 +9,15 @@ Pada industri kelapa sawit (khususnya sentra produksi seperti Kalimantan Tengah)
 
 ## B. Problem – Masalah Utama
 
-Penilaian kematangan TBS secara manual memiliki lima keterbatasan utama: (1) subjektivitas tinggi antar-petugas; (2) kelelahan visual (*human fatigue*) saat volume buah tinggi; (3) waktu pemeriksaan lambat di *loading ramp*; (4) gangguan pencahayaan terik, bayangan gelap, serta kotoran tanah; dan (5) kemiripan visual antar kelas berdekatan (`1PartiallyRipe`, `2FullyRipe`, `3OverRipe`) yang memicu kesalahan klasifikasi (*misgrading*). Belum tersedia alat bantu visual berbasis citra yang cepat dan objektif bagi petugas *grader*.
+Penilaian kematangan TBS secara manual memiliki beberapa keterbatasan: (1) potensi perbedaan penilaian (subjektivitas) antar-petugas; (2) risiko kelelahan visual (*human fatigue*) saat volume buah padat; (3) proses pemeriksaan yang cenderung memerlukan waktu lebih lama di *loading ramp*; (4) pengaruh pencahayaan terik, bayangan gelap, serta kotoran tanah; dan (5) kemiripan visual antar kelas berdekatan (`1PartiallyRipe`, `2FullyRipe`, `3OverRipe`) yang rawan memicu kesalahan klasifikasi (*misgrading*). Oleh karena itu, diperlukan alat bantu klasifikasi berbasis citra yang praktis untuk mendukung konsistensi penilaian petugas *grader*.
 
 ## C. Impact – Mengapa Masalah Penting?
 
-Kesalahan *grading* berdampak langsung pada rendemen dan biaya pengolahan pabrik:
+Ketidakkonsistenan *grading* dapat memengaruhi rendemen dan biaya pengolahan pabrik:
 
-- **Buah mentah (`0Immature`) lolos olah:** Kandungan minyak belum optimal sehingga menurunkan *Oil Extraction Rate* (OER).
-- **Buah lewat matang (`3OverRipe`) atau busuk (`4Decayed`) ikut terolah:** Meningkatkan kadar Asam Lemak Bebas (*Free Fatty Acid* / FFA) yang menurunkan mutu *Crude Palm Oil* (CPO) dan menaikkan biaya pemurnian.
-- **Risiko kemitraan:** Inkonsistensi penilaian memicu perselisihan harga beli TBS antara petani pemasok dan pabrik.
+- **Buah mentah (`0Immature`) lolos olah:** Kandungan minyak belum optimal sehingga berpotensi menurunkan *Oil Extraction Rate* (OER).
+- **Buah lewat matang (`3OverRipe`) atau busuk (`4Decayed`) ikut terolah:** Berpotensi meningkatkan kadar Asam Lemak Bebas (*Free Fatty Acid* / FFA) yang menurunkan mutu *Crude Palm Oil* (CPO) dan menambah biaya pemurnian.
+- **Risiko kemitraan:** Perbedaan hasil penilaian dapat menimbulkan selisih pendapat dalam penetapan harga beli TBS antara petani pemasok dan pabrik.
 
 ## D. Stakeholder – Siapa Pengguna Solusi?
 
@@ -25,7 +25,7 @@ Pihak yang mengalami masalah adalah petugas *grader* di *loading ramp*, mandor p
 
 ## E. Computer Vision Opportunity
 
-Tingkat kematangan biologis TBS terefleksi langsung secara visual pada warna spasial eksokarp dan tekstur permukaan tandan. Pola ini sangat sesuai dipelajari otomatis menggunakan model *Deep Learning* modern — mulai dari *Convolutional Neural Network* (CNN), *Transfer Learning* (`MobileNetV2`), hingga *Vision Transformer* (`google/vit-base-patch16-224`) yang menangkap konteks global seluruh permukaan tandan melalui *self-attention*. Model pralatih memungkinkan performa tinggi meski jumlah data terbatas (4.728 citra) dan dapat dijalankan dari foto kamera biasa tanpa sensor laboratorium.
+Tingkat kematangan biologis TBS terefleksi langsung secara visual pada warna spasial eksokarp dan tekstur permukaan tandan. Pola ini dapat dipelajari secara otomatis menggunakan model *Deep Learning* modern — mulai dari *Convolutional Neural Network* (CNN), *Transfer Learning* (`MobileNetV2`), hingga *Vision Transformer* (`google/vit-base-patch16-224`) yang menangkap konteks global seluruh permukaan tandan melalui *self-attention*. Pendekatan *pretrained* berpotensi menghasilkan performa baik meski jumlah data relatif terbatas (4.728 citra) dan dapat dijalankan dari foto kamera biasa tanpa sensor laboratorium.
 
 ## F. CV Task
 

@@ -25,11 +25,11 @@ Kita tidak asal mengaktifkan semua jenis augmentasi. Setiap transformasi dipilih
 | 1 | Horizontal Flip | Probabilitas p = 0,5 | Tandan sawit relatif simetris kiri-kanan dan bisa diletakkan menghadap arah mana saja di atas tanah. |
 | 2 | Random Rotation | ±15° (faktor ±0,04) | Meniru kemiringan kamera petugas saat memotret tandan sambil berdiri. |
 | 3 | Random Zoom | Skala 0,9–1,1 (faktor ±0,1) | Meniru jarak pemotretan yang sedikit lebih dekat atau lebih jauh. Memakai `fill_mode='reflect'` supaya tidak muncul pinggiran hitam. |
-| 4 | Random Brightness | ±20% (faktor ±0,2) | Meniru perbedaan sinar matahari terik dan area yang terkena bayangan pelepah. |
+| 4 | Random Brightness | Aditif ±0,20 (`value_range=(0, 1)`, faktor `0,2`) | Meniru perbedaan sinar matahari terik dan area bayangan pelepah (catatan: aditif ±51 level piksel, sekitar ±38–40% relatif di abu-abu tengah). |
 
 Dua jenis augmentasi sengaja **tidak dipakai**:
 - **Hue Shift (geser warna):** Warna kulit buah adalah penanda utama tingkat kematangan sawit. Menggeser warna bisa membuat buah mentah terlihat matang atau sebaliknya, sehingga labelnya malah jadi salah.
-- **Vertical Flip (balik atas-bawah):** Di lapangan, tandan selalu bertumpu di tanah dengan posisi tangkai di bawah, tidak pernah melayang terbalik.
+- **Vertical Flip (balik atas-bawah):** Di lapangan, tandan umumnya bertumpu di tanah dengan posisi tangkai di bawah.
 
 ![Sampel Citra Asli vs Augmentasi](../figures/exp2_augmentation_samples.png)
 
@@ -59,7 +59,7 @@ Pelatihan 30 epoch selesai dalam **21,28 menit** (1.276,8 detik). *Checkpoint* t
 | Final Train Loss | 0,0005 | 0,8367 | +0,8362 | Model berhenti menghafal data latih |
 | Final Train Accuracy | 100,00% | 68,87% | -31,13% | Tidak lagi *fitting* berlebihan |
 | Final Val Accuracy | 66,48% | 50,14% | -16,34% | Kurva validasi ikut tertahan |
-| Generalization Gap | 33,52% | **18,73%** | **-14,79%** | Menyusut drastis (hanya 12,63% di Ep 28) |
+| Generalization Gap | 33,52% | **18,73%** | **-14,79%** | Menyusut cukup besar (hanya 12,63% di Ep 28) |
 | Test Loss (Resmi) | 1,1063 | **1,0827** | **-0,0236** | Keyakinan probabilitas lebih terkalibrasi |
 | Test Accuracy (Resmi) | **61,42%** | 52,09% | -9,33% | Turun karena kelas matang banyak tertukar |
 | Test Accuracy (Clean 705) | **61,42%** | 51,91% | -9,51% | Konsisten dengan Test Resmi (selisih -0,18%) |
@@ -106,11 +106,11 @@ Pelatihan 30 epoch selesai dalam **21,28 menit** (1.276,8 detik). *Checkpoint* t
 ## 5. Pembahasan Hasil Augmentasi
 
 1. **Pengaruh ke proses training:** Akurasi latih tidak lagi mentok di 100% (loss 0,0005), melainkan bergerak wajar di 68,9% (loss 0,8367). Artinya variasi foto tiap epoch benar-benar mencegah model menghafal posisi piksel statis.
-2. **Pengaruh ke validasi:** Kurva *val loss* tidak lagi meledak membentuk huruf U seperti di Baseline (2,0714). Loss validasi terus turun perlahan sampai titik terendah **1,0989 di Epoch 28**, lebih rendah dari titik terbaik Baseline (1,1547).
+2. **Pengaruh ke validasi:** Kurva *val loss* tidak lagi melonjak naik membentuk huruf U seperti di Baseline (2,0714). Loss validasi terus turun perlahan sampai titik terendah **1,0989 di Epoch 28**, lebih rendah dari titik terbaik Baseline (1,1547).
 3. **Pengaruh ke overfitting:** Jarak antara akurasi latih dan validasi menyusut dari **33,52%** menjadi **18,73%** di Epoch 30, bahkan tinggal **12,63%** di Epoch 28. Dari sisi pengendalian *overfitting*, augmentasi bekerja sesuai harapan.
 4. **Pengaruh ke generalisasi:** Hasilnya terbelah dua. *Test loss* membaik (1,1063 → **1,0827**) dan deteksi buah lewat matang (`3OverRipe`) naik lumayan jauh (recall 36,3% → **51,0%**, F1 0,45 → **0,54**). Namun di sisi lain, akurasi total turun ke 52,09% karena **159 dari 225 buah `2FullyRipe` (70,7%)** salah masuk ke `1PartiallyRipe`.
 5. **Teknik augmentasi yang paling membantu:** *Horizontal flip* dan rotasi kecil (±15°) memberi kontribusi positif paling nyata, terlihat dari meningkatnya pengenalan bentuk tandan `3OverRipe` dari berbagai sudut.
-6. **Efek samping yang muncul:** Pada CNN yang masih sangat dangkal (cuma 2 blok konvolusi), perubahan kecerahan (*brightness* ±20%) ternyata menjadi bumerang. Ketika buah `2FullyRipe` (merah oranye terang) digelapkan 20%, rona warnanya jadi mirip `1PartiallyRipe` (merah gelap). Karena model 2-layer belum punya filter tekstur yang cukup dalam, ia kehilangan batas pembeda di antara kedua kelas itu.
+6. **Efek samping yang muncul:** Pada CNN yang masih dangkal (cuma 2 blok konvolusi), `RandomBrightness(factor=0.2)` pada Keras bersifat **aditif ±0,20** pada rentang `[0, 1]` (~±51 level piksel, hampir ±38–40% relatif di abu-abu tengah). Perubahan sekuat ini membuat rona merah-oranye buah `2FullyRipe` mudah bergeser menyerupai `1PartiallyRipe`, sehingga model 2-layer kehilangan batas pembeda di antara kedua kelas tersebut.
 
 ![Analisis Visual Sampel Prediksi](../figures/exp2_error_analysis.png)
 

@@ -105,7 +105,7 @@ Suite pengujian (`18` kasus uji, ~2,5 detik) memverifikasi inferensi 5 kelas pad
 
 ## Dataset & Integritas Data
 
-- **Sumber:** *An Ordinal Dataset for Ripeness Level Classification in Oil Palm Fruit Quality Grading* (Mendeley Data, DOI: `10.17632/424y96m6sw.1`).
+- **Sumber:** *An Ordinal Dataset for Ripeness Level Classification in Oil Palm Fruit Quality Grading* — Imam Mustafa Kamal, Solichin Mochammad, Latifah Nurahmi, Azis Natawijaya, & Muhammad Kalili (Institut Teknologi Sepuluh Nopember, 2024; didanai Bumitama Innovation Center & PT Bumitama Gunajaya Agro). Tersedia di [Mendeley Data](https://doi.org/10.17632/424y96m6sw.1), lisensi **`CC BY 4.0`**.
 - **Komposisi:** `4.728` citra JPEG RGB `256×256` piksel pada 5 kelas ordinal (`0Immature`: 758, `1PartiallyRipe`: 1.405, `2FullyRipe`: 1.489, `3OverRipe`: 665, `4Decayed`: 411; rasio ketimpangan `3,62:1`).
 - **Mitigasi kebocoran data:** Audit *perceptual hash* (`dHash` + `pHash`) dan `SHA256` mengidentifikasi 19 citra latih *near-duplicate* lintas split dan 1 duplikat identik yang dikeluarkan ke `train_cleaned.csv` (`3.286` citra). Evaluasi selalu dilaporkan pada split uji resmi (`718` citra) dan subset bersih (`test_clean.csv`, `705` citra; akurasi ViT konsisten di `92,34%` pada keduanya).
 

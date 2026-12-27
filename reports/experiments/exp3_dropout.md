@@ -140,7 +140,7 @@ Pada foto dengan pencahayaan merata, model bisa menebak dengan sangat yakin, mis
 1. **Apakah Dropout menurunkan *training accuracy*?** Ya, turun wajar dari 100,00% ke 97,53% (Dropout 0,5), tanda hafalan murni mulai berkurang.
 2. **Apakah *validation accuracy* naik?** Validasi akhir di 65,06% (Baseline 66,48%), tetapi naik lebih stabil hingga Epoch 30.
 3. **Apakah *validation loss* lebih stabil?** Ya, lonjakan akhir berkurang dari 2,0714 menjadi 1,4608 (-29,5%).
-4. **Apakah jarak latih–validasi mengecil?** Pada Dropout 0,5, gap akhir mengecil tipis dari 33,52% ke 32,48% dan selalu paling rendah sepanjang pelatihan.
+4. **Apakah jarak latih–validasi mengecil?** Pada Dropout 0,5, gap akhir mengecil tipis dari 33,52% ke 32,48% dan cenderung paling rendah sepanjang pelatihan.
 5. **Apakah performa uji naik?** Ya, akurasi uji naik ke **64,07%** (+2,65%) dan Macro F1 naik ke **0,6425** (+5,05 poin).
 6. **Apakah Dropout terlalu kuat sampai memicu *underfitting*?** Tidak. Akurasi latih masih 97,53% dan hasil ujinya justru paling tinggi. Justru rate 0,2 dan 0,3 yang terlalu lemah untuk lapisan `Dense(128)` sebesar 8,39 juta parameter.
 
