@@ -1028,27 +1028,27 @@ def render_pipeline_strip() -> str:
           <div class="sg-pipe-step">
             <div class="sg-pipe-num">01 · INPUT</div>
             <div class="sg-pipe-title">Validasi &amp; RGB</div>
-            <div class="sg-pipe-desc">Cek file valid, koreksi EXIF, konversi ke RGB 3 kanal.</div>
+            <div class="sg-pipe-desc">Cek file foto valid, perbaiki orientasi EXIF, lalu ubah ke format RGB.</div>
           </div>
           <div class="sg-pipe-step">
             <div class="sg-pipe-num">02 · KUALITAS</div>
-            <div class="sg-pipe-title">Laplacian Check</div>
-            <div class="sg-pipe-desc">Ukur ketajaman, kecerahan, dan kontras skala 256×256.</div>
+            <div class="sg-pipe-title">Cek Kualitas Foto</div>
+            <div class="sg-pipe-desc">Ukur ketajaman (Laplacian), kecerahan, dan kontras pada skala 256×256.</div>
           </div>
           <div class="sg-pipe-step">
-            <div class="sg-pipe-num">03 · PREPROCESS</div>
-            <div class="sg-pipe-title">ViT Processor</div>
-            <div class="sg-pipe-desc">Resize bilinear 224×224, normalisasi piksel ke [-1, 1].</div>
+            <div class="sg-pipe-num">03 · PERSIAPAN</div>
+            <div class="sg-pipe-title">Penyesuaian Foto</div>
+            <div class="sg-pipe-desc">Ubah ukuran ke 224×224 dan normalisasi nilai piksel ke [-1, 1].</div>
           </div>
           <div class="sg-pipe-step">
             <div class="sg-pipe-num">04 · MODEL</div>
             <div class="sg-pipe-title">ViT-Base ONNX INT8</div>
-            <div class="sg-pipe-desc">83 MiB (kompresi 4×), latensi CPU rerata 47,3 ms.</div>
+            <div class="sg-pipe-desc">Bobot 83 MiB (4× lebih ringkas), rata-rata proses 47,3 ms di CPU.</div>
           </div>
           <div class="sg-pipe-step">
-            <div class="sg-pipe-num">05 · GUARD</div>
+            <div class="sg-pipe-num">05 · PENGAMAN</div>
             <div class="sg-pipe-title">Aturan Keputusan</div>
-            <div class="sg-pipe-desc">Rekomendasi OER/FFA + flag verifikasi manual (&lt;80% / buram).</div>
+            <div class="sg-pipe-desc">Tentukan aksi sortasi dan tanda verifikasi manual bila keyakinan &lt; 80% atau buram.</div>
           </div>
         </div>
         """

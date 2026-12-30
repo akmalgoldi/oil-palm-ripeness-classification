@@ -327,8 +327,8 @@ def render_guide_tab(clf: RipenessClassifier) -> None:
         )
         st.dataframe(bench_df, width="stretch", hide_index=True)
         st.caption(
-            f"Runtime aktif: {clf.device_label} (muat {f'{clf.load_sec:.2f}'.replace('.', ',')} dtk). "
-            "Evaluasi 718 citra uji resmi; McNemar p = 5,29e-08; unggul di 7/7 skenario gangguan lapangan dengan 0 kesalahan off-by-3+."
+            f"Runtime aktif: {clf.device_label} (muat {f'{clf.load_sec:.2f}'.replace('.', ',')} detik). "
+            "Diujikan pada 718 citra uji resmi; McNemar p = 5,29e-08; unggul di 7/7 gangguan lapangan dengan 0 salah meleset ≥ 3 tingkat."
         )
 
 
