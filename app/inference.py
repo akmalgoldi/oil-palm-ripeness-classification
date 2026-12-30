@@ -1,3 +1,5 @@
+"""Pipeline inferensi ONNX Runtime, validasi citra, pemeriksaan kualitas, dan rekap lot TBS."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -143,8 +145,11 @@ def analyze_image_quality(
     image: Image.Image,
     blur_threshold: float = DEFAULT_BLUR_THRESHOLD,
 ) -> QualityReport:
-    """Measure resolution-normalized sharpness (Laplacian variance), brightness, and contrast."""
-    rgb = load_rgb_image(image)
+    """Hitung ketajaman (Laplacian variance), kecerahan, dan kontras pada skala standar 256×256."""
+    return _compute_quality_report(load_rgb_image(image), blur_threshold=blur_threshold)
+
+
+def _compute_quality_report(rgb: Image.Image, blur_threshold: float) -> QualityReport:
     w, h = rgb.size
     std_rgb = rgb.resize((256, 256), Image.Resampling.BILINEAR)
     arr = np.asarray(std_rgb, dtype=np.float32)
@@ -243,36 +248,49 @@ def _ensure_cloud_model(target_dir: Path) -> Path:
     return work_dir
 
 
+def _load_model_metadata(model_dir: Path) -> tuple[dict[str, Any], Path]:
+    meta_path = model_dir / "metadata.json"
+    if not meta_path.exists():
+        raise FileNotFoundError(
+            f"Direktori model ONNX tidak ditemukan: {model_dir}. "
+            "Jalankan `python scripts/export_vit_onnx.py` terlebih dahulu."
+        )
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    if meta["classes"] != CLASSES:
+        raise ValueError(f"Urutan label model tidak sesuai standar: {meta['classes']}")
+    model_file = model_dir / meta["selected_file"]
+    if not model_file.exists():
+        raise FileNotFoundError(f"File model ONNX tidak ditemukan: {model_file}")
+    return meta, model_file
+
+
+def _build_review_reasons(confidence: float, conf_threshold: float, is_blurry: bool) -> list[str]:
+    reasons: list[str] = []
+    if confidence < conf_threshold:
+        conf_str = f"{confidence * 100:.1f}".replace(".", ",")
+        reasons.append(f"Tingkat keyakinan {conf_str}% di bawah batas otomatis {conf_threshold * 100:.0f}%.")
+    if is_blurry:
+        reasons.append("Foto tampak buram sehingga rawan keliru dinilai.")
+    return reasons
+
+
 class RipenessClassifier:
-    """Lightweight production inference engine powered by ONNX Runtime (zero PyTorch/Transformers overhead)."""
+    """Engine inferensi ringan berbasis ONNX Runtime (tanpa PyTorch/Transformers)."""
 
     def __init__(self, model_dir: Path | str = DEFAULT_MODEL_DIR, allow_download: bool | None = None):
         requested_dir = Path(model_dir)
-        # Only auto-download when using the default model path (e.g. Streamlit Cloud deploy)
+        # Auto-download hanya aktif pada path model default (mis. deploy Streamlit Cloud)
         if allow_download is None:
             allow_download = requested_dir.resolve() == DEFAULT_MODEL_DIR.resolve()
         self.model_dir = _ensure_cloud_model(requested_dir) if allow_download else requested_dir
 
-        meta_path = self.model_dir / "metadata.json"
-        if not meta_path.exists():
-            raise FileNotFoundError(
-                f"Direktori model ONNX tidak ditemukan: {self.model_dir}. "
-                "Jalankan `python scripts/export_vit_onnx.py` terlebih dahulu."
-            )
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        meta, model_file = _load_model_metadata(self.model_dir)
         self.class_names: list[str] = meta["classes"]
-        if self.class_names != CLASSES:
-            raise ValueError(f"Urutan label model tidak sesuai standar: {self.class_names}")
-
         self.width = int(meta["width"])
         self.height = int(meta["height"])
         self.mean = np.array(meta["image_mean"], dtype=np.float32)
         self.std = np.array(meta["image_std"], dtype=np.float32)
         self.variant = str(meta.get("selected_variant", "int8")).upper()
-        model_file = self.model_dir / meta["selected_file"]
-        if not model_file.exists():
-            raise FileNotFoundError(f"File model ONNX tidak ditemukan: {model_file}")
-
         self.model_size_mib = round(model_file.stat().st_size / (1024 * 1024), 1)
 
         opts = ort.SessionOptions()
@@ -291,7 +309,7 @@ class RipenessClassifier:
         return f"ONNX Runtime · {self.variant} ({self.model_size_mib:.0f} MiB)"
 
     def _preprocess(self, rgb: Image.Image) -> np.ndarray:
-        # Matches ViTImageProcessor: bilinear 224x224 + normalize to [-1, 1] + NCHW float32
+        # Sesuai ViTImageProcessor: resize bilinear 224x224, normalisasi [-1, 1], layout NCHW float32
         resized = rgb.resize((self.width, self.height), Image.Resampling.BILINEAR)
         arr = np.asarray(resized, dtype=np.float32) / 255.0
         arr = (arr - self.mean) / self.std
@@ -303,9 +321,9 @@ class RipenessClassifier:
         conf_threshold: float = DEFAULT_CONF_THRESHOLD,
         blur_threshold: float = DEFAULT_BLUR_THRESHOLD,
     ) -> dict[str, Any]:
-        """Run quality checks + ONNX Runtime forward pass and return a structured grading decision."""
+        """Jalankan validasi kualitas dan inferensi ONNX, lalu kembalikan keputusan sortasi."""
         rgb = load_rgb_image(source)
-        quality = analyze_image_quality(rgb, blur_threshold=blur_threshold)
+        quality = _compute_quality_report(rgb, blur_threshold=blur_threshold)
 
         t0 = time.perf_counter()
         pixel_values = self._preprocess(rgb)
@@ -313,25 +331,12 @@ class RipenessClassifier:
         probs = _softmax(logits.astype(np.float64))
         latency_ms = (time.perf_counter() - t0) * 1000.0
 
-        pred_idx = int(np.argmax(probs))
+        order = np.argsort(probs)[::-1]
+        pred_idx, second_idx = int(order[0]), int(order[1])
         pred_class = self.class_names[pred_idx]
         confidence = float(probs[pred_idx])
-        order = np.argsort(probs)[::-1]
-        second_idx = int(order[1])
-        margin = float(probs[pred_idx] - probs[second_idx])
-
-        needs_review = confidence < conf_threshold or quality.is_blurry
-        review_reasons: list[str] = []
-        if confidence < conf_threshold:
-            conf_str = f"{confidence * 100:.1f}".replace(".", ",")
-            review_reasons.append(
-                f"Tingkat keyakinan {conf_str}% di bawah batas otomatis {conf_threshold * 100:.0f}%."
-            )
-        if quality.is_blurry:
-            review_reasons.append("Foto tampak buram sehingga rawan keliru dinilai.")
-
+        review_reasons = _build_review_reasons(confidence, conf_threshold, quality.is_blurry)
         meta = CLASS_METADATA[pred_class]
-        prob_map = {cls: float(probs[i]) for i, cls in enumerate(self.class_names)}
 
         return {
             "class_name": pred_class,
@@ -341,11 +346,11 @@ class RipenessClassifier:
             "tone": meta["tone"],
             "impact": meta["impact"],
             "confidence": confidence,
-            "margin": margin,
+            "margin": float(confidence - probs[second_idx]),
             "runner_up_class": self.class_names[second_idx],
             "runner_up_prob": float(probs[second_idx]),
-            "probabilities": prob_map,
-            "needs_manual_review": needs_review,
+            "probabilities": {cls: float(probs[i]) for i, cls in enumerate(self.class_names)},
+            "needs_manual_review": bool(review_reasons),
             "review_reasons": review_reasons,
             "conf_threshold": conf_threshold,
             "latency_ms": round(latency_ms, 2),

@@ -196,13 +196,18 @@ def test_ui_html_renderers_have_no_markdown_code_indentation(classifier: Ripenes
     from app.styles import (
         CUSTOM_CSS,
         _clean_html,
+        render_batch_composition_panel,
+        render_batch_empty_state,
         render_batch_kpi_strip,
         render_decision_panel,
         render_gallery_card,
+        render_guide_thresholds_grid,
         render_kpi_strip,
+        render_pipeline_strip,
         render_probability_bars,
         render_quality_details,
         render_quality_guide_table,
+        render_sidebar_status,
         render_stage_image,
         render_topbar,
     )
@@ -210,6 +215,8 @@ def test_ui_html_renderers_have_no_markdown_code_indentation(classifier: Ripenes
     sample = next(s for s in SAMPLES if s["role"] == "borderline")
     res = classifier.predict(SAMPLE_DIR / sample["file"])
     summary = summarize_batch([res])
+    empty_state = render_batch_empty_state(12)
+    assert "Pakai 12 Foto Uji" in empty_state
     blocks = [
         _clean_html(CUSTOM_CSS),
         render_topbar(),
@@ -219,9 +226,15 @@ def test_ui_html_renderers_have_no_markdown_code_indentation(classifier: Ripenes
         render_kpi_strip(res),
         render_probability_bars(res),
         render_quality_details(res),
+        render_batch_empty_state(12),
         render_batch_kpi_strip(summary),
+        render_batch_composition_panel(summary),
         render_quality_guide_table(),
+        render_guide_thresholds_grid(),
+        render_pipeline_strip(),
+        render_sidebar_status(0.32),
     ]
     for block in blocks:
+        assert "{len(" not in block
         for line in block.splitlines():
             assert not line.startswith("    "), f"Indented HTML line could trigger Markdown code block: {line!r}"

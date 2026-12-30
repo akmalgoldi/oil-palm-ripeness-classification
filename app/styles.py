@@ -954,3 +954,111 @@ def render_quality_guide_table() -> str:
         </div>
         """
     )
+
+
+def render_batch_empty_state(sample_count: int) -> str:
+    return _clean_html(
+        f"""
+        <div class="sg-panel">
+          <div class="sg-panel-title">Belum Ada Foto</div>
+          <p style="font-size:0.86rem;color:#4A5A4E;margin:0;">
+            Unggah beberapa foto TBS atau klik <strong>Pakai {sample_count} Foto Uji</strong> untuk melihat ringkasan dan mengunduh rekap CSV.
+          </p>
+        </div>
+        """
+    )
+
+
+def render_batch_composition_panel(summary: dict[str, Any]) -> str:
+    dist_rows = []
+    max_cnt = max(summary["counts"].values())
+    for cls in CLASSES:
+        cnt = summary["counts"][cls]
+        pct = summary["shares"][cls]
+        is_top = cnt == max_cnt and cnt > 0
+        top_cls = " is-top" if is_top else ""
+        tone = CLASS_METADATA[cls]["tone"]
+        fill_cls = f" is-top is-top-{tone}" if is_top else ""
+        lbl = CLASS_METADATA[cls]["label_id"]
+        dist_rows.append(
+            f"""
+            <div class="sg-bar-row">
+              <div class="sg-bar-name{top_cls}">{escape(lbl)}</div>
+              <div class="sg-bar-track"><div class="sg-bar-fill{fill_cls}" style="width:{pct:.1f}%"></div></div>
+              <div class="sg-bar-num{top_cls}">{cnt} ({pct:.0f}%)</div>
+            </div>
+            """
+        )
+    return _clean_html(
+        f"""
+        <div class="sg-panel">
+          <div class="sg-panel-title">Komposisi Kematangan ({summary["total"]} TBS)</div>
+          {"".join(dist_rows)}
+        </div>
+        """
+    )
+
+
+def render_guide_thresholds_grid() -> str:
+    return _clean_html(
+        """
+        <div class="sg-guide-grid">
+          <div class="sg-guide-card">
+            <div class="sg-guide-card-title">Batas Keyakinan 80%</div>
+            <p class="sg-guide-card-desc">Tandan dengan tingkat keyakinan di bawah batas otomatis diteruskan ke antrean verifikasi manual petugas grading.</p>
+          </div>
+          <div class="sg-guide-card">
+            <div class="sg-guide-card-title">Deteksi Foto Buram</div>
+            <p class="sg-guide-card-desc">Foto yang kabur akibat kamera goyang langsung ditandai agar diambil ulang sebelum masuk keputusan sortasi.</p>
+          </div>
+          <div class="sg-guide-card">
+            <div class="sg-guide-card-title">Cahaya &amp; Ukuran Foto</div>
+            <p class="sg-guide-card-desc">Foto terlalu gelap, silau, atau beresolusi terlalu kecil memberi peringatan otomatis pada detail kualitas foto.</p>
+          </div>
+        </div>
+        """
+    )
+
+
+def render_pipeline_strip() -> str:
+    return _clean_html(
+        """
+        <div class="sg-pipe">
+          <div class="sg-pipe-step">
+            <div class="sg-pipe-num">01 · INPUT</div>
+            <div class="sg-pipe-title">Validasi &amp; RGB</div>
+            <div class="sg-pipe-desc">Cek file valid, koreksi EXIF, konversi ke RGB 3 kanal.</div>
+          </div>
+          <div class="sg-pipe-step">
+            <div class="sg-pipe-num">02 · KUALITAS</div>
+            <div class="sg-pipe-title">Laplacian Check</div>
+            <div class="sg-pipe-desc">Ukur ketajaman, kecerahan, dan kontras skala 256×256.</div>
+          </div>
+          <div class="sg-pipe-step">
+            <div class="sg-pipe-num">03 · PREPROCESS</div>
+            <div class="sg-pipe-title">ViT Processor</div>
+            <div class="sg-pipe-desc">Resize bilinear 224×224, normalisasi piksel ke [-1, 1].</div>
+          </div>
+          <div class="sg-pipe-step">
+            <div class="sg-pipe-num">04 · MODEL</div>
+            <div class="sg-pipe-title">ViT-Base ONNX INT8</div>
+            <div class="sg-pipe-desc">83 MiB (kompresi 4×), latensi CPU rerata 47,3 ms.</div>
+          </div>
+          <div class="sg-pipe-step">
+            <div class="sg-pipe-num">05 · GUARD</div>
+            <div class="sg-pipe-title">Aturan Keputusan</div>
+            <div class="sg-pipe-desc">Rekomendasi OER/FFA + flag verifikasi manual (&lt;80% / buram).</div>
+          </div>
+        </div>
+        """
+    )
+
+
+def render_sidebar_status(load_sec: float) -> str:
+    return _clean_html(
+        f"""
+        <div class="sg-kv-row"><span class="sg-kv-k">Status</span><span class="sg-kv-v">Aktif</span></div>
+        <div class="sg-kv-row"><span class="sg-kv-k">Waktu Muat</span><span class="sg-kv-v">{_fmt_num(load_sec, 2)} detik</span></div>
+        <div class="sg-kv-row"><span class="sg-kv-k">Jumlah Kelas</span><span class="sg-kv-v">5 Tingkat Mutu</span></div>
+        """
+    )
