@@ -809,6 +809,7 @@ def render_kpi_strip(result: dict[str, Any]) -> str:
     q = result["quality"]
     conf_pct = _fmt_num(result["confidence"] * 100.0, 1)
     lat_txt = _fmt_num(result["latency_ms"], 1)
+    lat_sub = "Di bawah 1 detik" if result["latency_ms"] < 1000.0 else "Di atas 1 detik"
     thresh_txt = f"Batas otomatis {result['conf_threshold'] * 100:.0f}%"
     q_val = "Buram" if q.is_blurry else q.status
     q_sub = "Perlu foto ulang" if q.is_blurry else ("Siap dinilai" if not q.warnings else "Perlu diperhatikan")
@@ -829,7 +830,7 @@ def render_kpi_strip(result: dict[str, Any]) -> str:
           <div class="sg-kpi-cell">
             <div class="sg-kpi-label">Waktu Proses</div>
             <div class="sg-kpi-val">{lat_txt}<span class="sg-unit">ms</span></div>
-            <div class="sg-kpi-sub">Di bawah 1 detik</div>
+            <div class="sg-kpi-sub">{lat_sub}</div>
           </div>
         </div>
         """
