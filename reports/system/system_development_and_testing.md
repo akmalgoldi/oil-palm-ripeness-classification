@@ -141,7 +141,7 @@ Pengujian sistem dijalankan secara otomatis lewat `pytest` (`tests/test_inferenc
 2. **Uji Pengaman (`< 80%`):** Klik `TBS-05` (55,7%) atau `TBS-09` (69,1%) untuk menunjukkan peringatan **Verifikasi Manual** otomatis.
 3. **Uji Deteksi Blur:** Aktifkan *toggle* **Simulasi foto buram** untuk menunjukkan ketajaman turun di bawah batas 250 dan detail kualitas foto terbuka otomatis.
 4. **Uji Unggah & Sortasi Batch:** Unggah foto TBS baru atau buka tab **Sortasi Batch**, klik **Pakai 12 Foto Uji**, lalu unduh **Unduh Rekap (.csv)**.
-5. **Panduan Mutu & Detail Teknis:** Buka tab **Panduan Mutu**, lalu buka expander **Detail Teknis Model** bila dosen menanyakan arsitektur pipeline dan perbandingan akurasi model.
+5. **Panduan Mutu & Detail Teknis:** Buka tab **Panduan Mutu**, lalu buka expander **Detail Teknis Model** bila diperlukan penjelasan arsitektur pipeline dan perbandingan akurasi model.
 
 ### Keterbatasan Sistem
 

@@ -5,11 +5,13 @@
 
 ## A. Context – Latar Belakang
 
-Pada industri kelapa sawit (khususnya sentra produksi seperti Kalimantan Tengah), mutu Tandan Buah Segar (TBS) ditentukan oleh tingkat kematangan buah saat panen. Penilaian mutu (*quality grading*) di Tempat Pengumpulan Hasil (TPH) maupun *loading ramp* Pabrik Kelapa Sawit (PKS) umumnya masih dilakukan secara manual-visual oleh petugas *grader* dengan mengamati perubahan warna eksokarp (hitam keunguan hingga merah-oranye) serta tingkat kerontokan brondolan dan kekeringan duri (*spikelet*). Kondisi kerja ruang terbuka (*outdoor*) dengan perubahan cahaya ekstrem, bayangan tajam, dan latar beragam membuat penilaian manual sulit dijaga tetap konsisten.
+Mutu Tandan Buah Segar (TBS) kelapa sawit sangat ditentukan oleh tingkat kematangannya saat dipanen. Penilaian mutu tersebut dilakukan melalui proses *quality grading* di Tempat Pengumpulan Hasil (TPH) dan *loading ramp* Pabrik Kelapa Sawit (PKS), karena kematangan tandan berhubungan langsung dengan rendemen minyak (*Oil Extraction Rate* / OER), kadar Asam Lemak Bebas (*Free Fatty Acid* / FFA), serta penetapan harga beli antara petani pemasok dan pabrik. Pentingnya konsistensi proses ini juga mendorong penyusunan dataset *grading* TBS oleh Kamal et al. (2024) bersama Bumitama Innovation Center dan PT Bumitama Gunajaya Agro di Kalimantan Tengah.
+
+Dalam praktik sehari-hari, pemeriksaan masih mengandalkan pengamatan visual petugas *grader* terhadap warna kulit luar (*eksokarp*), jumlah buah lepas (*brondolan*), dan kondisi duri (*spikelet*). Cara kerja ini sulit dipertahankan secara konsisten ketika volume panen tinggi dan pencahayaan luar ruangan berubah sepanjang hari. Untuk itu, dibutuhkan sistem klasifikasi berbasis citra sebagai alat bantu penilaian yang lebih objektif.
 
 ## B. Problem – Masalah Utama
 
-Penilaian kematangan TBS secara manual memiliki beberapa keterbatasan: (1) potensi perbedaan penilaian (subjektivitas) antar-petugas; (2) risiko kelelahan visual (*human fatigue*) saat volume buah padat; (3) proses pemeriksaan yang cenderung memerlukan waktu lebih lama di *loading ramp*; (4) pengaruh pencahayaan terik, bayangan gelap, serta kotoran tanah; dan (5) kemiripan visual antar kelas berdekatan (`1PartiallyRipe`, `2FullyRipe`, `3OverRipe`) yang rawan memicu kesalahan klasifikasi (*misgrading*). Oleh karena itu, diperlukan alat bantu klasifikasi berbasis citra yang praktis untuk mendukung konsistensi penilaian petugas *grader*.
+Pengamatan manual oleh petugas *grader* rentan menimbulkan perbedaan penilaian antarpetugas, kelelahan visual (*human fatigue*), serta waktu pemeriksaan yang lama pada antrean padat. Saat proses ini dialihkan ke citra digital, muncul pula kendala visual berupa kemiripan kelas yang berdekatan (`1PartiallyRipe`, `2FullyRipe`, `3OverRipe`), bayangan tajam, kotoran tanah, dan variasi latar lapangan. Proyek ini mengembangkan sistem klasifikasi citra otomatis yang mampu memprediksi tingkat kematangan secara akurat sekaligus menandai sampel berkeyakinan rendah untuk diperiksa ulang secara manual.
 
 ## C. Impact – Mengapa Masalah Penting?
 
@@ -25,21 +27,21 @@ Pihak yang mengalami masalah adalah petugas *grader* di *loading ramp*, mandor p
 
 ## E. Computer Vision Opportunity
 
-Tingkat kematangan biologis TBS terefleksi langsung secara visual pada warna spasial eksokarp dan tekstur permukaan tandan. Pola ini dapat dipelajari secara otomatis menggunakan model *Deep Learning* modern — mulai dari *Convolutional Neural Network* (CNN), *Transfer Learning* (`MobileNetV2`), hingga *Vision Transformer* (`google/vit-base-patch16-224`) yang menangkap konteks global seluruh permukaan tandan melalui *self-attention*. Pendekatan *pretrained* berpotensi menghasilkan performa baik meski jumlah data relatif terbatas (4.728 citra) dan dapat dijalankan dari foto kamera biasa tanpa sensor laboratorium.
+Tingkat kematangan TBS tampak secara visual dari sebaran warna eksokarp, kerontokan brondolan, dan tekstur permukaan tandan. Pola tersebut dapat dipelajari secara otomatis menggunakan model *deep learning*, mulai dari *Convolutional Neural Network* (CNN), *Transfer Learning* (`MobileNetV2`), hingga *Vision Transformer* (`google/vit-base-patch16-224`) yang menangkap konteks global seluruh permukaan tandan melalui mekanisme *self-attention*. Pendekatan *pretrained* sesuai untuk jumlah data yang relatif terbatas (4.728 citra) dan hanya memerlukan foto kamera standar tanpa sensor laboratorium.
 
 ## F. CV Task
 
 - **Task:** *Multiclass Image Classification* (5 kelas tingkat kematangan ordinal).
-- **Input:** Satu citra RGB `.jpg` berukuran 256×256 piksel yang menampilkan satu tandan TBS pada latar terbuka.
+- **Input:** Satu citra RGB (`256×256` `.jpg` pada dataset; format gambar standar pada aplikasi) yang menampilkan satu tandan TBS pada latar terbuka.
 - **Output:** Prediksi 1 dari 5 kelas tingkat kematangan beserta *confidence score* (probabilitas Softmax):
 
 | Label | Kelas | Karakteristik Visual Utama | Jumlah Citra |
 | :---: | :--- | :--- | ---: |
-| 0 | `0Immature` | Mentah, eksokarp hitam keunguan pekat, buah rapat | 758 (16,0%) |
-| 1 | `1PartiallyRipe` | Matang sebagian, mulai merah-oranye di sebagian tandan | 1.405 (29,7%) |
-| 2 | `2FullyRipe` | Matang optimal, merah-oranye cerah merata | 1.489 (31,5%) |
-| 3 | `3OverRipe` | Lewat matang, oranye kusam, sebagian buah rontok | 665 (14,1%) |
-| 4 | `4Decayed` | Busuk, cokelat kehitaman, *spikelet* kering dan berjamur | 411 (8,7%) |
+| 0 | `0Immature` | Mentah, hitam keunguan pekat, buah masih rapat | 758 (16,0%) |
+| 1 | `1PartiallyRipe` | Matang sebagian, campuran gelap dan mulai merah-oranye | 1.405 (29,7%) |
+| 2 | `2FullyRipe` | Matang optimal, merah marun tua hingga merah-oranye, mulai ada brondolan lepas | 1.489 (31,5%) |
+| 3 | `3OverRipe` | Lewat matang, banyak buah rontok dan duri kering mulai menonjol | 665 (14,1%) |
+| 4 | `4Decayed` | Busuk, mayoritas buah rontok, tandan dan *spikelet* kering cokelat kehitaman | 411 (8,7%) |
 
 ## G. Scope – Ruang Lingkup
 
@@ -66,7 +68,7 @@ Keberhasilan proyek diukur secara objektif pada **test set resmi (718 citra)** y
 | Kelas minoritas | Recall `4Decayed` | ≥ 0,70 | *Classification report* per kelas |
 | Generalisasi | Gap Train–Val (epoch terbaik) | ≤ 10 poin persentase | Kurva belajar pada epoch checkpoint |
 | Peningkatan model | Kenaikan vs Baseline (Exp 1) | ≥ +5% Acc / +0,05 F1 | Tabel komparasi Exp 1 s.d. Exp 7 |
-| Integritas data | Kebocoran duplikat lintas split | 0 pasangan bocor di latih | Audit hash MD5/SHA-256 & pHash |
+| Integritas data | Kebocoran duplikat lintas split | 0 pasangan bocor di latih | Audit hash SHA-256, dHash, & pHash |
 | Kecepatan sistem | Latensi *inference* (CPU / GPU) | ≤ 1 detik / citra | *Benchmark* inferensi *single image* |
 | Efisiensi bobot | Ukuran model tersimpan | ≤ 50 MiB (*edge*) / ≤ 400 MiB (*desktop ViT*) | Ukuran artefak model final |
 | Aplikasi & Reproduksibilitas | Seed, split, & prototipe CV | 100% tercatat & jalan tanpa error | *Restart & Run All* + uji fungsional `tests/` |

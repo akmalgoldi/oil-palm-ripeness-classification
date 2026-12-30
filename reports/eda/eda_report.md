@@ -56,7 +56,7 @@ Distribusi per split:
 
 Kelas terbesar (`2FullyRipe`) 3,62 kali kelas terkecil (`4Decayed`). Dua kelas teratas mencakup 61,21% data, sementara `4Decayed` hanya 411 citra.
 
-Split resmi tergolong stratified. Deviasi proporsi tiap kelas dari distribusi total maksimum 0,156 poin persentase; selisih antar split maksimum 0,286 poin persentase (`3OverRipe`: 13,92–14,21%). Uji Chi-square tabel 3×5 memberi χ² = 0,038, df = 8, p = 0,999999995. Split dipakai apa adanya.
+Split resmi tergolong stratified. Deviasi proporsi tiap kelas dari distribusi total maksimum 0,156 poin persentase (`2FullyRipe`); selisih antar split maksimum 0,286 poin persentase (`3OverRipe`: 13,92–14,21%). Split dipakai apa adanya.
 
 ![Distribusi kelas total dan per split](../figures/eda_class_distribution.png)
 
@@ -78,9 +78,9 @@ Karakter visual per kelas:
 
 - `0Immature` — buah hitam keunguan, permukaan mengilap, tandan masih rapat.
 - `1PartiallyRipe` — sebagian buah mulai merah-oranye, sisanya masih gelap.
-- `2FullyRipe` — merah-oranye merata, spikelet lebih mekar.
-- `3OverRipe` — oranye kekuningan kusam, sebagian buah lepas dan menyisakan soket kosong.
-- `4Decayed` — cokelat kehitaman, permukaan keriput, ada miselium jamur, banyak buah lepas.
+- `2FullyRipe` — merah marun tua hingga merah-oranye, mulai tampak beberapa rongga brondolan lepas.
+- `3OverRipe` — banyak buah rontok, duri kering mulai menonjol, sisa buah kemerahan/oranye terpencar.
+- `4Decayed` — mayoritas buah rontok, tersisa tandan dan duri kering cokelat kehitaman.
 
 Objeknya tandan utuh, bukan brondolan terpisah. Latar berupa tanah, aspal, serasah, dan kadang bagian tubuh orang atau pelepah. Bayangan keras sering terlihat di sisi bawah tandan. Posisi objek umumnya di tengah, tetapi crop bervariasi dan beberapa tandan menyentuh tepi frame.
 
@@ -223,7 +223,7 @@ Inspeksi visual menunjukkan tandannya berbeda; kemiripan berasal dari tepi dan t
 
 ### 6.5 Kebijakan leakage
 
-- Statistik normalisasi dihitung hanya dari Training.
+- Normalisasi memakai skala tetap (`/255` untuk CNN scratch; `[-1, 1]` bawaan *pretrained*) tanpa menghitung statistik dari Validation/Test.
 - Augmentasi hanya diterapkan pada Training setelah split.
 - Test set tidak dipakai untuk memilih model atau hyperparameter.
 - **Data latih bersih** berisi 3.286 citra: 3.306 citra latih dikurangi 19 citra near-duplicate lintas split dan satu duplikat identik (`Decayed321.jpg`/`Decayed322.jpg`).
@@ -245,7 +245,7 @@ Evaluasi utama tetap memakai test resmi 718 citra agar sebanding dengan eksperim
 ### Finding 2 — Split resmi stratified
 
 - **Finding:** Proporsi kelas di tiap split hampir sama.
-- **Evidence:** Deviasi maksimum 0,156 poin persentase dari proporsi total; selisih antar split maksimum 0,286 poin; χ² = 0,038, df = 8, p ≈ 1,0.
+- **Evidence:** Deviasi maksimum 0,156 poin persentase dari proporsi total (`2FullyRipe`); selisih antar split maksimum 0,286 poin (`3OverRipe`).
 - **Implication:** Perbandingan train/val/test adil; tidak perlu split ulang.
 - **Proposed Action:** Pakai split resmi apa adanya.
 
@@ -261,14 +261,14 @@ Evaluasi utama tetap memakai test resmi 718 citra agar sebanding dengan eksperim
 - **Finding:** Semua citra berformat sama.
 - **Evidence:** 4.728/4.728 JPEG RGB 256×256, aspect ratio 1:1, EXIF orientation 1, ukuran 28,0–71,1 KB.
 - **Implication:** Pipeline sederhana; tidak ada variasi resolusi atau format.
-- **Proposed Action:** Resize ke input model (mis. 224×224); hitung statistik normalisasi hanya dari Training.
+- **Proposed Action:** Resize ke input model (128×128 / 224×224) dan normalisasi skala tetap (`/255` atau bawaan *pretrained*).
 
 ### Finding 5 — Variasi pencahayaan dan bayangan
 
 - **Finding:** Brightness dan bayangan bervariasi.
 - **Evidence:** Brightness 61,68–185,25 (median 123,80); 39 citra < 80 dan 7 citra > 170; pada citra terparah 41,4% piksel < 30 dan 28,7% > 225; bayangan keras terlihat di sampel.
 - **Implication:** Model bisa belajar kondisi cahaya, bukan fitur buah.
-- **Proposed Action:** Brightness/contrast augmentation ringan (±20%); hindari hue shift ekstrem karena warna adalah fitur utama.
+- **Proposed Action:** Augmentasi brightness ringan (±20%); hindari hue shift ekstrem karena warna adalah fitur utama.
 
 ### Finding 6 — Subset blur dan kontras rendah
 
@@ -288,7 +288,7 @@ Evaluasi utama tetap memakai test resmi 718 citra agar sebanding dengan eksperim
 
 - **Finding:** `1PartiallyRipe`, `2FullyRipe`, dan `3OverRipe` punya transisi warna yang mirip.
 - **Evidence:** Sampel visual menunjukkan merah-oranye bertahap; `4Decayed` paling berbeda tetapi hanya 411 citra.
-- **Implication:** Confusion matrix kemungkinan besar off-diagonal antara 1–2–3; macro-F1 lebih rendah dari accuracy.
+- **Implication:** Confusion matrix kemungkinan besar off-diagonal antara 1–2–3; macro-F1 berisiko lebih rendah dari accuracy.
 - **Proposed Action:** Fokus error analysis pada pasangan kelas berdekatan.
 
 ### Finding 9 — Duplikat exact dan kandidat lintas kelas
@@ -305,8 +305,8 @@ Evaluasi utama tetap memakai test resmi 718 citra agar sebanding dengan eksperim
 | Class imbalance 3,62:1 | Bias ke kelas mayoritas; recall `4Decayed` rendah | Evaluasi dengan Macro F1 dan recall per kelas |
 | Split stratified | Perbandingan adil | Pakai split resmi |
 | Near-duplicate lintas split (21 pasangan) | Evaluasi tidak independen; `0Immature` terdampak | Data latih bersih 3.286 citra; metrik pembanding di data uji bersih 705 citra |
-| Format seragam | Pipeline sederhana | Resize + normalisasi train-only |
-| Cahaya bervariasi dan clipping | Model bisa belajar pencahayaan | Brightness/contrast augmentation ringan |
+| Format seragam | Pipeline sederhana | Resize + normalisasi skala tetap / bawaan *pretrained* |
+| Cahaya bervariasi dan clipping | Model bisa belajar pencahayaan | Augmentasi brightness ringan (±20%) |
 | Blur/kontras rendah 47 citra | Fitur tidak stabil | Pertahankan di Test; evaluasi robustness blur dan deteksi blur di aplikasi |
 | Background dominan dan occlusion | Risiko background shortcut | Flip, rotasi, zoom ringan; hindari crop agresif |
 | Kelas berdekatan mirip | Confusion 1–2–3 | Error analysis pada pasangan kelas berdekatan |

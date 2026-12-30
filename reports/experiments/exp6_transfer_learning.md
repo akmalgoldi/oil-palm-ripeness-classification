@@ -10,7 +10,7 @@
 
 ## 1. Latar Belakang dan Tujuan
 
-Sepanjang Eksperimen 1 sampai 5, model CNN 2 blok yang dilatih dari nol mentok di **Test Accuracy 64,07%** dan **Macro F1 0,6425** (`Exp 3: Dropout 0,5`). Dengan jumlah data latih hanya 3.286 foto, arsitektur dangkal sulit belajar ciri tekstur duri (*spikelet*) sekaligus gradasi warna buah dari awal.
+Sepanjang Eksperimen 1 sampai 5, model CNN 2 blok yang dilatih dari nol mencapai batas di **Test Accuracy 64,07%** dan **Macro F1 0,6425** (`Exp 3: Dropout 0,5`). Dengan jumlah data latih hanya 3.286 foto, jaringan 2 blok tersebut masih kesulitan mempelajari ciri tekstur duri (*spikelet*) sekaligus gradasi warna buah dari awal.
 
 Di Eksperimen 6, kita memanfaatkan model CNN yang sudah dilatih sebelumnya di ImageNet, yaitu **`MobileNetV2`**. Alasannya praktis: ukurannya ringan (~2,26 juta parameter), cukup cepat dilatih di CPU, dan cocok jika nanti dipakai untuk aplikasi prototipe di Tahap 4. Pengerjaannya dibagi menjadi 2 tahap berurutan:
 1. **Tahap 6A (Feature Extraction):** Semua bobot `MobileNetV2` dibekukan, kita hanya melatih lapisan klasifikasi baru (`GlobalAveragePooling2D → Dropout(0.2) → Dense(5)`).
@@ -96,13 +96,13 @@ Fine-tuning menaikkan F1-Score di **semua 5 kelas tanpa kecuali**. Perbaikan ter
 
 | Eksperimen | Arsitektur / Pengaturan | Input | Test Acc | Macro F1 | Test Loss | Catatan |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| Exp 1: Baseline | CNN 2-Conv (`lr=1e-3`) | 128×128 | 61,42% | 0,5920 | 1,1063 | Acuan awal, *overfit* parah |
+| Exp 1: Baseline | CNN 2-Conv (`lr=1e-3`) | 128×128 | 61,42% | 0,5920 | 1,1063 | Acuan awal, *overfit* tinggi |
 | Exp 2: Augmentation | Baseline + Augmentasi | 128×128 | 52,09% | 0,4756 | 1,0827 | Gap turun, tapi warna matang kabur |
 | Exp 3: Dropout (0,5) | Baseline + `Dropout(0,5)` | 128×128 | 64,07% | 0,6425 | 1,1470 | Terbaik di seri CNN dari nol |
 | Exp 4: Batch Norm | Baseline + `BN` sebelum `ReLU` | 128×128 | 63,51% | 0,5860 | 1,0537 | Konvergen 3× lebih cepat, validasi goyang |
 | Exp 5: LR Tuning (`1e-4`) | Baseline dengan `lr=0,0001` | 128×128 | 60,17% | 0,5896 | 0,9334 | Stabil, *Test Loss* scratch terbaik |
 | Exp 6A: MobileNetV2 FE | *Backbone* beku (6.405 params) | 224×224 | 82,87% | 0,8438 | 0,4768 | Melampaui scratch +18,80% Acc |
-| **Exp 6B: MobileNetV2 FT** | **Buka 30 layer akhir (`lr=1e-5`)** | **224×224** | **85,38%** | **0,8629** | **0,4104** | **Terbaik di seluruh proyek (+21,31% atas Exp 3)** |
+| **Exp 6B: MobileNetV2 FT** | **Buka 30 layer akhir (`lr=1e-5`)** | **224×224** | **85,38%** | **0,8629** | **0,4104** | **Terbaik hingga Exp 6 (+21,31% atas Exp 3)** |
 
 ---
 

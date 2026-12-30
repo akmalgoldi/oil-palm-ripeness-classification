@@ -14,8 +14,6 @@
   },
   "max_split_deviation_pp": 0.156,
   "max_split_spread_pp": 0.286,
-  "chi2_statistic": 0.03797,
-  "chi2_p_value": 0.999999994665957,
   "brightness": {
     "min": 61.68,
     "median": 123.8,

@@ -10,7 +10,7 @@
 
 ## 1. Tujuan Eksperimen
 
-Pada Eksperimen 1, model baseline mengalami *overfitting* parah dengan jarak akurasi latih dan validasi sampai 33,52% (100% vs 66,48%). Di Eksperimen 2, kita mempertahankan arsitektur dan hyperparameter yang sama persis, lalu hanya menambahkan **Data Augmentation** pada data latih.
+Pada Eksperimen 1, model baseline mengalami *overfitting* tinggi dengan jarak akurasi latih dan validasi sampai 33,52% (100% vs 66,48%). Di Eksperimen 2, kita mempertahankan arsitektur dan hyperparameter yang sama persis, lalu hanya menambahkan **Data Augmentation** pada data latih.
 
 Kita ingin menguji apakah variasi foto yang masuk akal secara lapangan bisa menghentikan model dari sekadar menghafal gambar, mengurangi *generalization gap*, dan membantu model menghadapi perubahan sudut serta pencahayaan *outdoor*.
 
@@ -65,7 +65,7 @@ Pelatihan 30 epoch selesai dalam **21,28 menit** (1.276,8 detik). *Checkpoint* t
 | Test Accuracy (Clean 705) | **61,42%** | 51,91% | -9,51% | Konsisten dengan Test Resmi (selisih -0,18%) |
 | Macro Precision | 0,6438 | 0,6050 | -0,0388 | Rata-rata presisi antar kelas |
 | Macro Recall | 0,5773 | 0,4844 | -0,0929 | Sensitivitas rata-rata turun |
-| Macro F1-Score | **0,5920** | 0,4756 | -0,1164 | Terdampak anjloknya `2FullyRipe` & `4Decayed` |
+| Macro F1-Score | **0,5920** | 0,4756 | -0,1164 | Terdampak turunnya `2FullyRipe` & `4Decayed` |
 | Weighted F1-Score | 0,6054 | 0,4819 | -0,1235 | F1 tertimbang proporsi kelas |
 
 ### 4.2 Kurva Belajar
@@ -79,8 +79,8 @@ Pelatihan 30 epoch selesai dalam **21,28 menit** (1.276,8 detik). *Checkpoint* t
 | Kelas | Precision | Recall | F1-Score | Support | Perubahan dibanding Baseline |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | `0Immature` | 73,58% | 67,83% | 0,7059 | 115 | Presisi naik dari 71,67% ke 73,58% (78 foto benar). |
-| `1PartiallyRipe` | 43,90% | **87,79%** | 0,5853 | 213 | Recall naik ke 87,79% (187 benar), tapi presisi anjlok karena banyak salah tangkap. |
-| `2FullyRipe` | 59,26% | 21,33% | 0,3137 | 225 | Paling terpukul: hanya 48 benar, 159 tertukar ke `1PartiallyRipe`. |
+| `1PartiallyRipe` | 43,90% | **87,79%** | 0,5853 | 213 | Recall naik ke 87,79% (187 benar), tapi presisi turun karena banyak salah tangkap. |
+| `2FullyRipe` | 59,26% | 21,33% | 0,3137 | 225 | Penurunan terbesar: hanya 48 benar, 159 tertukar ke `1PartiallyRipe`. |
 | `3OverRipe` | 56,52% | **50,98%** | **0,5361** | 102 | Naik cukup tajam: recall dari 36,27% jadi 50,98% (52 benar), F1 dari 0,4540 ke 0,5361. |
 | `4Decayed` | 69,23% | 14,29% | 0,2368 | 63 | Presisi cukup baik (69,23%), tapi cuma 9 dari 63 foto yang tertangkap. |
 | **Macro Average** | **60,50%** | **48,44%** | **0,4756** | **718** | Rata-rata setara 5 kelas |
@@ -105,12 +105,12 @@ Pelatihan 30 epoch selesai dalam **21,28 menit** (1.276,8 detik). *Checkpoint* t
 
 ## 5. Pembahasan Hasil Augmentasi
 
-1. **Pengaruh ke proses training:** Akurasi latih tidak lagi mentok di 100% (loss 0,0005), melainkan bergerak wajar di 68,9% (loss 0,8367). Artinya variasi foto tiap epoch benar-benar mencegah model menghafal posisi piksel statis.
+1. **Pengaruh ke proses training:** Akurasi latih tidak lagi penuh di 100% (loss 0,0005), melainkan bergerak wajar di 68,9% (loss 0,8367). Artinya variasi foto tiap epoch benar-benar mencegah model menghafal posisi piksel statis.
 2. **Pengaruh ke validasi:** Kurva *val loss* tidak lagi melonjak naik membentuk huruf U seperti di Baseline (2,0714). Loss validasi terus turun perlahan sampai titik terendah **1,0989 di Epoch 28**, lebih rendah dari titik terbaik Baseline (1,1547).
 3. **Pengaruh ke overfitting:** Jarak antara akurasi latih dan validasi menyusut dari **33,52%** menjadi **18,73%** di Epoch 30, bahkan tinggal **12,63%** di Epoch 28. Dari sisi pengendalian *overfitting*, augmentasi bekerja sesuai harapan.
 4. **Pengaruh ke generalisasi:** Hasilnya terbelah dua. *Test loss* membaik (1,1063 → **1,0827**) dan deteksi buah lewat matang (`3OverRipe`) naik lumayan jauh (recall 36,3% → **51,0%**, F1 0,45 → **0,54**). Namun di sisi lain, akurasi total turun ke 52,09% karena **159 dari 225 buah `2FullyRipe` (70,7%)** salah masuk ke `1PartiallyRipe`.
 5. **Teknik augmentasi yang paling membantu:** *Horizontal flip* dan rotasi kecil (±15°) memberi kontribusi positif paling nyata, terlihat dari meningkatnya pengenalan bentuk tandan `3OverRipe` dari berbagai sudut.
-6. **Efek samping yang muncul:** Pada CNN yang masih dangkal (cuma 2 blok konvolusi), `RandomBrightness(factor=0.2)` pada Keras bersifat **aditif ±0,20** pada rentang `[0, 1]` (~±51 level piksel, hampir ±38–40% relatif di abu-abu tengah). Perubahan sekuat ini membuat rona merah-oranye buah `2FullyRipe` mudah bergeser menyerupai `1PartiallyRipe`, sehingga model 2-layer kehilangan batas pembeda di antara kedua kelas tersebut.
+6. **Efek samping yang muncul:** Pada CNN 2 blok konvolusi, `RandomBrightness(factor=0.2)` pada Keras bersifat **aditif ±0,20** pada rentang `[0, 1]` (~±51 level piksel, hampir ±38–40% relatif di abu-abu tengah). Perubahan sekuat ini membuat rona merah-oranye buah `2FullyRipe` mudah bergeser menyerupai `1PartiallyRipe`, sehingga model 2-layer kehilangan batas pembeda di antara kedua kelas tersebut.
 
 ![Analisis Visual Sampel Prediksi](../figures/exp2_error_analysis.png)
 

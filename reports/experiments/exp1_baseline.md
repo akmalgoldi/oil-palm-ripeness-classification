@@ -97,7 +97,7 @@ Pelatihan 30 epoch selesai dalam **25,06 menit** (1.503,3 detik).
 
 ### 6.1 Akurasi Latih dan Validasi
 - Di Epoch 1, akurasi latih masih 49,36% dan validasi 29,83%.
-- Mulai Epoch 27 hingga Epoch 30, akurasi latih tembus **100,00%**, sementara akurasi validasi mentok di **67,19%** (Epoch 20) dan berakhir di **66,48%** (Epoch 30).
+- Mulai Epoch 27 hingga Epoch 30, akurasi latih tembus **100,00%**, sementara akurasi validasi mencapai **67,19%** (Epoch 20) dan berakhir di **66,48%** (Epoch 30).
 
 ### 6.2 Loss Latih dan Validasi
 - Di Epoch 1, *train loss* berada di 1,2568 dan *val loss* 1,6404.
@@ -156,7 +156,7 @@ Rincian skor tiap kelas pada Test Resmi (718 foto):
 ### 7.1 Gambaran Performa
 Akurasi uji **61,42%** dan Macro F1 **0,5920** menunjukkan CNN dasar sudah mulai menangkap pola warna buah, tapi kemampuannya belum cukup kuat untuk dipakai langsung di lapangan.
 
-### 7.2 Gejala Overfitting Parah
+### 7.2 Gejala Overfitting Tinggi
 Kurva belajar di Gambar 2 memperlihatkan *overfitting* yang sangat jelas:
 1. Akurasi latih naik sampai **100,00%**, sedangkan akurasi validasi berhenti di **66,48%** pada Epoch 30. Jarak keduanya (*generalization gap*) mencapai **33,52%**.
 2. Kurva *val loss* membentuk huruf U: turun sampai Epoch 13 (1,1547), lalu naik tajam sampai 2,0714 sementara *train loss* jatuh ke 0,0005.
@@ -183,6 +183,6 @@ Apa yang terjadi di baseline ternyata cocok dengan dugaan kita di tahap EDA:
 
 ## 8. Kesimpulan
 
-Baseline CNN berhasil menjadi titik patokan dengan **Test Accuracy 61,42%**, **Macro F1 0,5920**, **Best Val Loss 1,1547 (Epoch 13)**, dan **Generalization Gap 33,52%**. Masalah paling mendesak dari model ini adalah *overfitting* parah dan kebingungan membedakan kelas yang berdekatan.
+Baseline CNN berhasil menjadi titik patokan dengan **Test Accuracy 61,42%**, **Macro F1 0,5920**, **Best Val Loss 1,1547 (Epoch 13)**, dan **Generalization Gap 33,52%**. Masalah paling mendesak dari model ini adalah *overfitting* tinggi dan kebingungan membedakan kelas yang berdekatan.
 
 Untuk menjawab masalah hafalan dan variasi cahaya lapangan tersebut, langkah selanjutnya di **Eksperimen 2** adalah menambahkan **Data Augmentation** yang disesuaikan dengan kondisi fisik tandan sawit di kebun.

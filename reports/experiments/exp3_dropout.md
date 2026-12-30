@@ -79,7 +79,7 @@ Dari tabel terlihat jelas bahwa **Dropout 0,5** menjadi varian terbaik. Akurasi 
 *Gambar 2 — Perubahan jarak akurasi latih dan validasi (Train Acc minus Val Acc) sepanjang 30 epoch.*
 
 Ada dua hal menarik di grafik ini:
-1. Pada Dropout 0,5 (garis merah), *train loss* tidak lagi jatuh mentok ke nol (berakhir di 0,0849, akurasi latih 97,53%), sedangkan lonjakan *val loss* di akhir latihan tertahan di **1,4608** (turun jauh dibanding 2,0714 pada Baseline). Titik *best val loss* juga bertahan lebih lama sampai **Epoch 21** (Baseline sudah berbalik naik sejak Epoch 13).
+1. Pada Dropout 0,5 (garis merah), *train loss* tidak lagi mendekati nol (berakhir di 0,0849, akurasi latih 97,53%), sedangkan lonjakan *val loss* di akhir latihan tertahan di **1,4608** (turun jauh dibanding 2,0714 pada Baseline). Titik *best val loss* juga bertahan lebih lama sampai **Epoch 21** (Baseline sudah berbalik naik sejak Epoch 13).
 2. Mengapa Dropout 0,2 dan 0,3 malah lebih jelek dan jaraknya lebih lebar (37%)? Karena di lapisan `Dense(128)` yang menampung 8,39 juta parameter, mematikan 20% atau 30% neuron masih menyisakan 90 sampai 102 neuron aktif. Sisa neuron itu tetap cukup banyak untuk menghafal 3.286 foto latih (akurasi latih masih >99%), sementara sedikit gangguan acak membuat kurva validasinya goyang di sekitar 62%. Baru ketika separuh neuron dimatikan di **rate 0,5**, ketergantungan antar-neuron benar-benar terputus.
 
 ---
@@ -121,7 +121,7 @@ Ringkasan membaca Confusion Matrix:
 - **Kelas paling mudah dikenali:** `1PartiallyRipe` punya jumlah tangkapan benar terbanyak (159/213, recall 74,65%), sedangkan `0Immature` paling bersih tebakannya (presisi 82,35%).
 - **Pasangan paling sering tertukar:** `2FullyRipe` menjadi `1PartiallyRipe` sebanyak **73 dari 225 foto (32,4%)**.
 - **Perubahan dari Baseline:** Kesalahan `3OverRipe → 1PartiallyRipe` turun dari 43 menjadi 28 foto, dan `2FullyRipe → 1PartiallyRipe` turun dari 80 menjadi 73 foto.
-- **Dampak Dropout per kelas:** Memperbaiki telak tiga kelas sulit (`3OverRipe`: 37 → 57 benar, `4Decayed`: 28 → 36 benar, `2FullyRipe`: 119 → 138 benar).
+- **Dampak Dropout per kelas:** Meningkatkan performa pada tiga kelas yang sebelumnya rendah (`3OverRipe`: 37 → 57 benar, `4Decayed`: 28 → 36 benar, `2FullyRipe`: 119 → 138 benar).
 
 ---
 

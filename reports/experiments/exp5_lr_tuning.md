@@ -64,7 +64,7 @@ Keempat kurva memperlihatkan perilaku yang sangat berbeda satu sama lain:
 - **LR terlalu besar (`0.01`, garis merah):** Pada Epoch 1 akurasi latih masih 46,35% (*loss* 2,16), lalu langsung jatuh ke 23,37% di Epoch 2 dan macet di sekitar 24% sampai akhir. Gradien awal yang terlalu besar melempar neuron `ReLU` ke area mati (*dying ReLU*), sehingga dari Epoch 1 sampai 30 akurasi validasi membeku persis di **29,83%** (210/704 foto) karena model cenderung menebak satu kelas yang sama.
 - **LR menengah (`0.0001` vs `0.001`):**
   - `0.001` (garis biru) turun paling cepat (-0,0572 per epoch di 10 epoch awal) dan meraih akurasi validasi tertinggi (**67,19%**) serta akurasi uji tertinggi (**61,42%**) dalam batas 30 epoch. Kelemahannya, setelah Epoch 13 *val loss* berbalik naik sampai 2,0714 (`std = 0,2823`).
-  - `0.0001` (garis hijau) punya kurva yang jauh lebih rapi. *Validation loss* terus turun mulus tanpa pernah memantul naik sampai **0,9956** di Epoch 30, menghasilkan **Test Loss terendah di seluruh Exp 1–5 (0,9334)** dan **Macro Precision tertinggi (67,67%)**. Dalam 30 epoch akurasinya baru 60,17% karena memang belum selesai konvergen; jika diberi 45–50 epoch, kurvanya berpeluang melewati `0.001` tanpa *overfitting* parah.
+  - `0.0001` (garis hijau) punya kurva yang jauh lebih rapi. *Validation loss* terus turun mulus tanpa pernah memantul naik sampai **0,9956** di Epoch 30, menghasilkan **Test Loss terendah di seluruh Exp 1–5 (0,9334)** dan **Macro Precision tertinggi (67,67%)**. Dalam 30 epoch akurasinya baru 60,17% karena memang belum selesai konvergen; jika diberi 45–50 epoch, kurvanya berpeluang melewati `0.001` tanpa *overfitting* tinggi.
 
 ---
 
@@ -92,7 +92,7 @@ Dampak *learning rate* juga langsung terlihat di sebaran tebakan tiap kelas:
 
 ## 5. Cara Memilih Learning Rate Terbaik
 
-Kita tidak memilih *learning rate* hanya dari *training accuracy* tertinggi (`100%` di `0.001` justru diikuti *overfitting* parah). Berdasarkan performa validasi dan stabilitasnya:
+Kita tidak memilih *learning rate* hanya dari *training accuracy* tertinggi (`100%` di `0.001` justru diikuti *overfitting* tinggi). Berdasarkan performa validasi dan stabilitasnya:
 - Untuk anggaran **30 epoch** pada Baseline CNN, **`LR = 0.001`** tetap terpilih pada seleksi checkpoint `val_loss` karena meraih akurasi validasi checkpoint lebih tinggi (**58,95%** di Ep 13 vs `57,67%` di Ep 30; puncak Ep 20 `67,19%` tidak disimpan) serta *Test Accuracy* / *Macro F1* tertinggi (61,42% / 0,5920).
 - Untuk pelatihan yang lebih panjang atau saat mengubah bobot sensitif (seperti *fine-tuning* di Eksperimen 6 nanti), **`LR = 0.0001`** (atau lebih kecil seperti `1e-5`) jauh lebih aman karena kurva *validation loss*-nya stabil tanpa lonjakan.
 
@@ -108,4 +108,4 @@ Kita tidak memilih *learning rate* hanya dari *training accuracy* tertinggi (`10
 | Exp 4: Batch Norm | `BN` sebelum `ReLU` | 63,51% | 0,5860 | 1,0537 | Belajar 3× lebih cepat (Ep 5–6), tapi validasi goyang tanpa Dropout |
 | Exp 5: LR Tuning | `1e-5` s.d. `1e-2` | 61,42% (`1e-3`) / 60,17% (`1e-4`) | 0,5920 / 0,5896 | **0,9334 (`1e-4`)** | `1e-5` terlalu lambat, `1e-2` gagal konvergen, `1e-4` paling stabil |
 
-Dari 5 eksperimen di atas terlihat batas kemampuan CNN sederhana yang dilatih dari nol pada 3.286 foto: akurasinya mentok di kisaran **64%**. Oleh karena itu, langkah berikutnya di **Eksperimen 6** kita beralih ke **Transfer Learning** dengan model pralatih ImageNet (`MobileNetV2`).
+Dari 5 eksperimen di atas terlihat batas kemampuan CNN sederhana yang dilatih dari nol pada 3.286 foto: akurasinya berada di kisaran **64%**. Oleh karena itu, langkah berikutnya di **Eksperimen 6** kita beralih ke **Transfer Learning** dengan model pralatih ImageNet (`MobileNetV2`).
