@@ -1,3 +1,4 @@
+# Pengujian otomatis (18 test pytest): 5 kelas, kasus ragu (<80%), blur, file rusak, latensi (<1 dtk), batch, & HTML UI.
 from __future__ import annotations
 
 from io import BytesIO

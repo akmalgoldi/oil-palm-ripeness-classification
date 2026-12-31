@@ -1,5 +1,11 @@
 """Pipeline inferensi ONNX Runtime, validasi citra, pemeriksaan kualitas, dan rekap lot TBS."""
 
+# Alur prediksi (semua dipanggil dari RipenessClassifier.predict()):
+#   1. load_rgb_image()          -> cek file valid, koreksi rotasi EXIF, ubah ke RGB
+#   2. _compute_quality_report() -> cek blur (Laplacian), gelap/silau, kontras, ukuran
+#   3. _preprocess()             -> resize 224x224 & normalisasi [-1, 1]
+#   4. session.run()             -> prediksi ONNX INT8 -> aksi pabrik + flag cek manual (<80% / buram)
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -24,6 +30,7 @@ HF_MODEL_BASE_URL = "https://huggingface.co/AkmalGoldi/sawitgrade-vit-onnx/resol
 CLASSES = ["0Immature", "1PartiallyRipe", "2FullyRipe", "3OverRipe", "4Decayed"]
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
+# Batas pengaman aplikasi (hasil kalibrasi di val.csv pada notebook 09)
 DEFAULT_CONF_THRESHOLD = 0.80  # Calibrated on val.csv (INT8: 95.99% @ 92.05%; FP32: 95.74% @ 93.47%) | test: 94.92% @ 93.18%
 DEFAULT_BLUR_THRESHOLD = 250.0  # Calibrated on 256x256 val.csv (clean min=1345.1, blur r=1.5 p95=84.4, max=114.6)
 MIN_BRIGHTNESS = 55.0
@@ -103,6 +110,7 @@ class QualityReport:
         return "Perlu Cek" if self.warnings else "Baik"
 
 
+# 1. Validasi file/bytes tidak kosong, perbaiki rotasi EXIF, dan ubah ke RGB
 def load_rgb_image(source: Path | str | bytes | BytesIO | Image.Image) -> Image.Image:
     """Validate and decode any supported input into a non-empty RGB PIL Image."""
     if isinstance(source, Image.Image):
@@ -149,6 +157,7 @@ def analyze_image_quality(
     return _compute_quality_report(load_rgb_image(image), blur_threshold=blur_threshold)
 
 
+# 2. Cek kualitas foto (buram via Laplacian, gelap/silau, kontras, ukuran kecil)
 def _compute_quality_report(rgb: Image.Image, blur_threshold: float) -> QualityReport:
     w, h = rgb.size
     std_rgb = rgb.resize((256, 256), Image.Resampling.BILINEAR)
@@ -226,6 +235,7 @@ def _is_dir_writable(directory: Path) -> bool:
         return False
 
 
+# Unduh otomatis model ONNX dari Hugging Face jika belum ada di lokal
 def _ensure_cloud_model(target_dir: Path) -> Path:
     """Ensure ONNX metadata and weights exist, downloading from HF Model Hub on cloud deploy."""
     meta_path = target_dir / "metadata.json"
@@ -264,6 +274,7 @@ def _load_model_metadata(model_dir: Path) -> tuple[dict[str, Any], Path]:
     return meta, model_file
 
 
+# Kumpulkan alasan wajib cek manual (keyakinan < 80% atau foto buram)
 def _build_review_reasons(confidence: float, conf_threshold: float, is_blurry: bool) -> list[str]:
     reasons: list[str] = []
     if confidence < conf_threshold:
@@ -308,13 +319,14 @@ class RipenessClassifier:
     def device_label(self) -> str:
         return f"ONNX Runtime · {self.variant} ({self.model_size_mib:.0f} MiB)"
 
+    # 3a. Resize bilinear 224x224 & normalisasi [-1, 1] sesuai ViTImageProcessor
     def _preprocess(self, rgb: Image.Image) -> np.ndarray:
-        # Sesuai ViTImageProcessor: resize bilinear 224x224, normalisasi [-1, 1], layout NCHW float32
         resized = rgb.resize((self.width, self.height), Image.Resampling.BILINEAR)
         arr = np.asarray(resized, dtype=np.float32) / 255.0
         arr = (arr - self.mean) / self.std
         return np.transpose(arr, (2, 0, 1))[None, ...]
 
+    # 3b. Alur prediksi utama: validasi -> cek kualitas -> ONNX INT8 -> aksi & flag cek manual
     def predict(
         self,
         source: Path | str | bytes | BytesIO | Image.Image,
@@ -359,6 +371,7 @@ class RipenessClassifier:
         }
 
 
+# Hitung rekap jumlah & persentase per kelas untuk Tab Sortasi Batch
 def summarize_batch(records: list[dict[str, Any]]) -> dict[str, Any]:
     """Aggregate lot-level grading counts, percentages, and manual-review queue."""
     total = len(records)

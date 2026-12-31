@@ -1,5 +1,12 @@
 """Antarmuka web Streamlit SawitGrade QC untuk sortasi tunggal, batch, dan panduan mutu TBS."""
 
+# Alur aplikasi (mulai dari main() di bawah):
+#   get_classifier()    -> muat model ONNX sekali di cache
+#   _render_sidebar()   -> slider batas cek manual (80%) & ketajaman (250)
+#   render_single_tab() -> Tab 1: upload / 12 galeri TBS -> hasil prediksi
+#   render_batch_tab()  -> Tab 2: prediksi banyak foto -> rekap + unduh CSV
+#   render_guide_tab()  -> Tab 3: panduan 5 kelas & detail teknis model
+
 from __future__ import annotations
 
 import base64
@@ -49,6 +56,7 @@ SAMPLES_META = SAMPLE_DIR / "samples.json"
 IMAGE_TYPES = ["jpg", "jpeg", "png", "webp", "bmp"]
 
 
+# 1. Muat model ONNX sekali di cache agar tidak reload tiap klik
 @st.cache_resource(show_spinner="Menyiapkan sistem sortasi...")
 def get_classifier() -> RipenessClassifier:
     """Muat model ONNX sekali lalu simpan di cache resource Streamlit."""
@@ -141,6 +149,7 @@ def _render_single_gallery(samples: list[dict], uploaded_bytes: bytes | None) ->
                 st.button(code, key=f"btn_gal_{code}", width="stretch", on_click=_select_gallery_sample, args=(item,))
 
 
+# Tab 1: tampilkan foto aktif, hasil prediksi, dan galeri 12 sampel
 def render_single_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: float) -> None:
     """Tampilkan tab Sortasi Tunggal: input foto, keputusan model, dan galeri sampel."""
     samples = load_demo_samples()
@@ -194,6 +203,7 @@ def render_single_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: 
     _render_single_gallery(samples, uploaded_bytes)
 
 
+# Tab 2 helper: kumpulkan file upload atau 12 foto uji
 def _collect_batch_inputs(samples: list[dict]) -> list[tuple[str, bytes | Path]]:
     st.session_state.setdefault("batch_uploader_ver", 0)
     top_l, top_r = st.columns([8, 4], gap="medium")
@@ -222,6 +232,7 @@ def _collect_batch_inputs(samples: list[dict]) -> list[tuple[str, bytes | Path]]
     return []
 
 
+# Tab 2 helper: jalankan prediksi untuk semua foto (pakai cache sesi)
 def _run_batch_inference(
     clf: RipenessClassifier,
     inputs: list[tuple[str, bytes | Path]],
@@ -254,6 +265,7 @@ def _safe_csv_cell(value: str) -> str:
     return f"'{value}" if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
 
 
+# Tab 2 helper: susun tabel hasil batch untuk ditampilkan & diunduh CSV
 def _build_batch_table(records: list[dict]) -> pd.DataFrame:
     return pd.DataFrame(
         [
@@ -270,6 +282,7 @@ def _build_batch_table(records: list[dict]) -> pd.DataFrame:
     )
 
 
+# Tab 2: ringkasan lot, komposisi kelas, tabel hasil, dan unduh CSV
 def render_batch_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: float) -> None:
     """Tampilkan tab Sortasi Batch: ringkasan lot, tabel hasil, dan unduhan CSV."""
     samples = load_demo_samples()
@@ -308,6 +321,7 @@ def render_batch_tab(clf: RipenessClassifier, conf_thresh: float, blur_thresh: f
     )
 
 
+# Tab 3: tabel kriteria 5 kelas, batas cek otomatis, dan detail teknis model
 def render_guide_tab(clf: RipenessClassifier) -> None:
     """Tampilkan tab Panduan Mutu: kriteria 5 kelas, aturan cek otomatis, dan detail model."""
     st.markdown('<div class="sg-panel-title">Kriteria 5 Tingkat Kematangan TBS</div>', unsafe_allow_html=True)
@@ -332,6 +346,7 @@ def render_guide_tab(clf: RipenessClassifier) -> None:
         )
 
 
+# Sidebar: slider batas cek manual (80%) dan ketajaman foto (250)
 def _render_sidebar(clf: RipenessClassifier) -> tuple[float, float]:
     with st.sidebar:
         st.markdown('<div class="sg-panel-title">Pengaturan</div>', unsafe_allow_html=True)
@@ -359,6 +374,7 @@ def _render_sidebar(clf: RipenessClassifier) -> tuple[float, float]:
     return conf_pct / 100.0, float(blur_thresh)
 
 
+# 2. Alur utama UI: muat model, sidebar pengaturan, dan 3 tab aplikasi
 def main() -> None:
     """Titik masuk utama aplikasi Streamlit SawitGrade QC."""
     st.set_page_config(
