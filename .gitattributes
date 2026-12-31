@@ -1,0 +1,29 @@
+# Enforce consistent LF line endings across Windows, macOS, and Linux
+* text=auto eol=lf
+
+# Explicit text formats
+*.py text eol=lf
+*.ipynb text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.csv text eol=lf
+*.txt text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+LICENSE text eol=lf
+
+# Binary assets (never alter bytes)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.npy binary
+*.onnx binary
+*.keras binary
+*.h5 binary
+*.pt binary
+*.pth binary
+*.pdf binary
